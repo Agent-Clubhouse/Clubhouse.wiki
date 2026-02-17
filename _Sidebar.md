@@ -8,4 +8,5 @@
 - [[Agent Lifecycle]]
 
 **Extensibility**
+- [[Extensibility Principles]]
 - [[Plugin System]]

@@ -1,6 +1,6 @@
 # Plugin System
 
-Clubhouse has a plugin system that powers both its built-in features (Hub, Files, Terminal, Automations, Issues, Wiki) and allows community-developed extensions. Plugins can contribute tabs, sidebar items, commands, settings, and access a rich API for interacting with agents, files, git, and the UI.
+Clubhouse has a plugin system that powers both its built-in features (Hub, Files, Terminal, Automations, Issues, Wiki) and allows community-developed extensions. The plugin model is central to Clubhouse's design philosophy — see [[Extensibility Principles]] for why opinions belong in plugins, not the core. Plugins can contribute tabs, sidebar items, commands, settings, and access a rich API for interacting with agents, files, git, and the UI.
 
 ## Plugin Manifest
 
