@@ -1,6 +1,6 @@
 # Clubhouse Wiki
 
-Developer documentation for [Clubhouse](https://github.com/masonallen/Clubhouse) — a desktop app for managing AI coding agents across your projects.
+Developer documentation for [Clubhouse](https://github.com/masra91/Clubhouse) — a desktop app for managing AI coding agents across your projects.
 
 ## Pages
 
