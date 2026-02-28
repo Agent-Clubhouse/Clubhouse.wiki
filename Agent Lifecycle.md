@@ -6,36 +6,33 @@ Clubhouse manages two kinds of AI agents — **durable** agents that persist acr
 
 ### Durable Agents
 
-Long-lived agents tied to a project. They have persistent configuration, can be assigned to dedicated git worktrees/branches, and can be put to sleep and woken up.
+Long-lived agents tied to a project. They have persistent configuration, dedicated git worktrees/branches, and can be put to sleep and woken up — optionally resuming their previous CLI session.
 
 **Configuration** is stored in `.clubhouse/agents.json`:
 
 ```ts
 interface DurableAgentConfig {
   id: string;
-  name: string;               // Generated name (e.g. "swift-leopard")
-  color: string;               // Color ID (indigo, emerald, amber, etc.)
-  emoji?: string;
-  branch?: string;             // Dedicated git branch
-  worktreePath?: string;       // Git worktree path for branch isolation
+  name: string;
+  color: string;
+  icon?: string;                 // Filename in ~/.clubhouse/agent-icons/
+  branch?: string;               // Dedicated git branch (e.g. "agent-name/standby")
+  worktreePath?: string;         // Git worktree path (e.g. ".clubhouse/agents/agent-name")
   createdAt: string;
-  model?: string;              // Preferred model
-  quickAgentDefaults?: {       // Defaults for child quick agents
-    systemPrompt?: string;
-    allowedTools?: string[];
-    defaultModel?: string;
-  };
-  orchestrator?: OrchestratorId;  // Override project default
+  model?: string;
+  orchestrator?: OrchestratorId;
+  freeAgentMode?: boolean;
+  clubhouseModeOverride?: boolean;  // Opt out of Clubhouse Mode materialization
+  lastSessionId?: string;           // For session resume
+  quickAgentDefaults?: QuickAgentDefaults;
 }
 ```
 
-**States**: `running` → `sleeping` (on exit code 0) or `error` (on non-zero exit)
-
 **Lifecycle**:
-1. **Create** — User creates via UI. Config written to `agents.json`. Optional git worktree created.
-2. **Spawn** — Agent started via CLI in its worktree (or project root). Session can resume.
-3. **Sleep** — Agent exits normally. Can be woken up (re-spawned with `resume: true`).
-4. **Delete** — Multiple deletion modes (see below).
+1. **Create** — Config written to `agents.json`. Git branch `<name>/standby` created from HEAD. Git worktree created at `.clubhouse/agents/<name>`.
+2. **Spawn/Wake** — Agent started via CLI in its worktree. Clubhouse Mode materializes project defaults if enabled.
+3. **Sleep** — Agent exits. Can be woken up again.
+4. **Delete** — Six deletion strategies (see below).
 
 ### Quick Agents
 
@@ -55,6 +52,95 @@ Bash(git:*), Bash(npm:*), Bash(npx:*), Read, Write, Edit, Glob, Grep
 
 **Parent-child relationship**: Quick agents can be spawned as children of a durable agent, inheriting the parent's worktree and system prompt defaults.
 
+## Agent States
+
+```ts
+type AgentStatus = 'running' | 'sleeping' | 'creating' | 'error';
+```
+
+**State transitions**:
+
+- `creating` → `running` — Durable agent worktree setup complete, CLI spawned
+- `sleeping` → `running` — Durable agent woken (re-spawned)
+- `running` → `sleeping` — Agent exits normally
+- `running` → `error` — Spawn fails, or durable agent exits within 3 seconds (treated as launch failure)
+- `sleeping`/`error` → `running` — Auto-transition if a hook event arrives for a non-running agent (externally woken, e.g., via Annex)
+
+**Detailed status** (derived from hook events):
+
+```ts
+type AgentDetailedState = 'idle' | 'working' | 'needs_permission' | 'tool_error';
+```
+
+| Hook Event | Detailed State | Display |
+|---|---|---|
+| `pre_tool` | `working` | "Editing file...", "Reading file..." (via tool verb) |
+| `post_tool` | `idle` | "Thinking" |
+| `tool_error` | `tool_error` | Tool name + error |
+| `stop` | `idle` | "Idle" |
+| `permission_request` | `needs_permission` | "Needs permission" |
+
+Stale detailed statuses are cleared after 30 seconds, except `needs_permission` which persists indefinitely.
+
+## Session Resume
+
+Durable agents can resume their previous CLI conversation instead of starting fresh.
+
+**How it works**:
+1. When an agent exits, its `lastSessionId` is saved to `agents.json`
+2. On wake with resume enabled, the `lastSessionId` is passed to `buildSpawnCommand()`
+3. The provider translates this to CLI flags:
+   - Claude Code: `--resume <sessionId>` or `--continue`
+   - Codex CLI: `--continue`
+   - Copilot CLI: `--resume <sessionId>` or `--continue`
+   - OpenCode: `--session <sessionId>` or `--continue`
+4. A spinner overlay shows during session replay, cleared when the agent is ready
+
+The UI presents a "Wake & Resume" split button — users can choose to wake fresh or resume the previous session.
+
+## Clubhouse Mode
+
+Clubhouse Mode is a centralized configuration management system that materializes project-level defaults into each agent's worktree on wake.
+
+**Settings**:
+```ts
+interface ClubhouseModeSettings {
+  enabled: boolean;
+  projectOverrides?: Record<string, boolean>;
+}
+```
+
+Project-specific overrides take precedence over the global setting.
+
+**Materialization on wake**: When a durable agent is spawned and Clubhouse Mode is enabled:
+1. Reads project-level defaults (`ProjectAgentDefaults`)
+2. Builds wildcard context (agent name, branch, path, build/test/lint commands)
+3. Writes to the agent's worktree:
+   - **Instructions** (e.g., `CLAUDE.md`) with `{{VAR}}` expansion
+   - **Permissions** (allow/deny rules)
+   - **MCP config** (`.mcp.json`)
+   - **Skills** (from `.clubhouse/skills/`)
+   - **Agent templates** (from `.clubhouse/agents/`)
+
+**Default templates**: When first enabled, Clubhouse Mode creates 7 default skills: `mission`, `create-pr`, `go-standby`, `build`, `test`, `lint`, `validate-changes`.
+
+**Git exclusions**: Materialized files are added to `.git/info/exclude` so they are shared across worktrees but not committed.
+
+**Per-agent opt-out**: Setting `clubhouseModeOverride: true` on a durable agent config skips materialization for that agent.
+
+**Config diff and propagation**: The `config-diff-service` computes differences between an agent's worktree and project defaults across 6 categories: instructions, permissions-allow, permissions-deny, mcp, skills, agent-templates. Changes can be propagated back to project defaults.
+
+## Free Agent Mode
+
+Free Agent Mode bypasses all permission prompts by passing `--dangerously-skip-permissions` (or equivalent) to the CLI.
+
+**Resolution chain**:
+1. Per-agent: `DurableAgentConfig.freeAgentMode`
+2. Per-project defaults: `ProjectAgentDefaults.freeAgentMode`
+3. Per-quick-agent defaults: `QuickAgentDefaults.freeAgentMode`
+
+Headless agents always skip permissions regardless of this setting.
+
 ## Spawn Modes
 
 ### Interactive (PTY)
@@ -62,46 +148,39 @@ Bash(git:*), Bash(npm:*), Bash(npx:*), Read, Write, Edit, Glob, Grep
 The default mode. Agents run in a pseudo-terminal via `node-pty`, giving them a full interactive shell environment.
 
 **Flow**:
-1. Config pipeline snapshots the existing hooks config file
-2. Provider writes its hook config to the project (e.g. `.claude/settings.local.json`)
-3. Hook server ensures it's running and provides a callback URL
-4. Provider builds the CLI command with all arguments
-5. `pty-manager.spawn()` creates the PTY process
-6. Terminal output is buffered (512KB circular buffer) and streamed to the renderer
-7. Hook events arrive via HTTP POST to the hook server
-8. On exit: config pipeline restores the original hooks config
+1. Resolve orchestrator (agent-level → project-level → default)
+2. Pre-flight: verify CLI binary is available and authenticated
+3. If Clubhouse Mode is enabled, materialize project defaults into worktree
+4. Resolve orchestrator profile env vars (if active)
+5. Config pipeline snapshots the existing hooks config file
+6. Wait for hook server to be ready, get port
+7. Provider writes hook config (e.g., `.claude/settings.local.json`)
+8. Provider builds the CLI command with all arguments
+9. `pty-manager.spawn()` creates the PTY process
+10. Terminal output buffered (512KB circular buffer) and streamed to the renderer
+11. Hook events arrive via HTTP POST to the hook server → IPC → renderer (and Annex WebSocket)
+12. On exit: config pipeline restores the original hooks config
+
+**Graceful kill escalation**: exit command → EOF (3s) → SIGTERM (6s) → SIGKILL (9s).
 
 ### Headless
 
-Quick agents can optionally run in headless mode (Claude Code `-p` flag), which skips the terminal and parses structured JSON output directly.
+Quick agents can optionally run in headless mode, which skips the terminal and parses structured JSON output directly.
 
 **Flow**:
-1. Provider builds the headless command: `claude -p '{mission}' --output-format stream-json --verbose --dangerously-skip-permissions`
+1. Provider builds the headless command (e.g., `claude -p '{mission}' --output-format stream-json --verbose --dangerously-skip-permissions`)
 2. `headless-manager.ts` spawns a child process with stdio pipes
-3. stdout is piped through a `JsonlParser` that emits line events
-4. Each JSONL event is mapped to a `NormalizedHookEvent` and sent to the renderer
-5. Raw events are persisted to `~/.clubhouse/agent-logs/{agentId}.jsonl`
+3. stdout piped through a `JsonlParser` that emits line events
+4. JSONL events mapped to normalized hook events and sent to the renderer
+5. Raw events persisted to `~/.clubhouse/agent-logs/{agentId}.jsonl`
 6. On exit: `transcript-parser.ts` analyzes the JSONL for summary, cost, files, and tools
 
-**Headless settings** are managed globally and per-project:
-- Global toggle: enables headless for all projects
-- Per-project override: force headless or interactive for specific projects
-- Settings stored in `~/Library/Application Support/Clubhouse/headless-settings.json`
+**Headless settings**: Global toggle + per-project overrides in `headless-settings.json`.
 
-**Benefits of headless mode**:
-- Lower resource usage (no PTY allocation)
-- Structured output with cost tracking
-- Full transcript with tool-level detail
-- Faster startup
-
-**Tradeoffs**:
-- No interactive terminal (can't manually intervene)
-- No permission prompts (runs with `--dangerously-skip-permissions`)
-- Only available for quick agents
+**Benefits**: Lower resource usage, structured output with cost tracking, full transcript, faster startup.
+**Tradeoffs**: No interactive terminal, no permission prompts, only for quick agents.
 
 ## Hook Events
-
-Running agents emit real-time status events that Clubhouse normalizes and displays in the UI.
 
 ### Event Kinds
 
@@ -116,66 +195,53 @@ Running agents emit real-time status events that Clubhouse normalizes and displa
 
 ### Hook Server
 
-For interactive (PTY) agents, hook events are received via an HTTP server running in the main process:
+For interactive (PTY) agents, hook events are received via an HTTP server in the main process:
 
-- Listens on a random port (discovered at startup)
-- URL pattern: `http://127.0.0.1:{port}/hook/{agentId}/{eventHint?}`
-- Each agent gets a UUID nonce for authentication (sent as `X-Clubhouse-Nonce` header)
-- Events are routed through the provider's `parseHookEvent()` to normalize CLI-specific formats
+- Binds to `127.0.0.1` on a random port
+- URL: `POST /hook/{agentId}/{eventHint?}`
+- Each agent gets a UUID nonce (`CLUBHOUSE_HOOK_NONCE` env var) validated via `X-Clubhouse-Nonce` header
+- Events normalized through `provider.parseHookEvent()`, then broadcast to renderer and Annex
+
+**Permission request flow**: When a `permission_request` event arrives, the HTTP response is held open. If an Annex (iOS) client is connected, the user can remotely approve/deny. After 120s timeout, `'ask'` is returned so the CLI falls back to its own prompt.
 
 ### Headless Events
 
-For headless agents, events are extracted from the JSONL output stream. The headless manager maps event types (`assistant`, `user`, `result`, `content_block_*`) to normalized hook events and emits them via IPC.
-
-### Tool Verbs
-
-Each provider maps tool names to human-readable verbs for the UI:
-
-```ts
-// Claude Code
-toolVerb('Read')  → 'Reading file'
-toolVerb('Edit')  → 'Editing file'
-toolVerb('Bash')  → 'Running command'
-toolVerb('Task')  → 'Running subtask'
-
-// Copilot CLI
-toolVerb('shell') → 'Running command'
-toolVerb('read')  → 'Reading file'
-```
+For headless agents, events are extracted from the JSONL output stream and mapped to normalized hook events.
 
 ## Config Pipeline
 
-When Clubhouse spawns an interactive agent, it needs to write hook configuration to the project directory (so the CLI knows to send events back). The config pipeline ensures this doesn't permanently modify the user's config:
+The config pipeline ensures Clubhouse doesn't permanently modify user config files:
 
-1. **Snapshot** — Before writing, the original file content is saved in memory
-2. **Reference counting** — Multiple agents sharing a config increment a ref count
-3. **Write** — Hook configuration is merged into the file
-4. **Restore** — On agent exit, the original content is restored (or file deleted if it didn't exist)
+1. **Snapshot** — Before writing hooks, save original file content (ref-counted for multiple agents sharing the same file)
+2. **Write** — Hook configuration merged into the file
+3. **Restore** — On agent exit, original content restored. Uses smart stripping: detects Clubhouse hook entries by `CLUBHOUSE_AGENT_ID` in the curl commands, preserving any user hooks
+4. **Cleanup** — If the file didn't exist before and only contains Clubhouse hooks, it's deleted
 
-This prevents Clubhouse from polluting `.claude/settings.local.json` or `.github/hooks/hooks.json` after agents finish.
+The pipeline runs `restoreAll()` on app quit as a safety net.
 
 ## Agent Deletion
 
-Durable agents support multiple deletion modes, chosen via a dialog that inspects the agent's git worktree status:
+Durable agents support six deletion strategies:
 
 | Mode | Behavior |
 |------|----------|
-| **Commit & Push** | Commits uncommitted changes, pushes the branch, then deletes worktree and config |
-| **Cleanup Branch** | Deletes the worktree and branch without preserving changes |
-| **Save Patch** | Generates a `.patch` file from uncommitted changes, then deletes worktree |
-| **Force Delete** | Deletes everything without any git operations |
-| **Unregister** | Removes the agent from `agents.json` but leaves the worktree/branch intact |
+| **Commit & Push** | `git add -A` + commit + push to remote, then delete worktree and branch |
+| **Cleanup Branch** | Create `<name>/cleanup` branch, commit changes, push, then delete worktree |
+| **Save Patch** | Export uncommitted diffs, untracked files, and format-patches to a file, then delete |
+| **Force Delete** | Delete worktree and branch immediately with no git operations |
+| **Unregister** | Remove from `agents.json` only — leaves worktree and branch intact |
 
-The dialog shows the agent's worktree status (uncommitted files, unpushed commits, remote tracking) to help the user make an informed choice.
+The deletion dialog inspects worktree status (uncommitted files, unpushed commits, remote tracking) to help users choose.
+
+Before deleting a durable agent, any running child quick agents are killed first.
 
 ## Transcript Parsing
 
-When a headless agent completes, its JSONL transcript is analyzed by `transcript-parser.ts`:
+When a headless agent completes, its JSONL transcript is analyzed:
 
-**Extracted data**:
 - `summary` — Last assistant text or explicit result event
 - `filesModified` — Files touched by Write/Edit tools
-- `costUsd` — API cost (from `result` event metadata)
+- `costUsd` — API cost from result metadata
 - `durationMs` — Wall-clock time
 - `toolsUsed` — Deduplicated list of tool names
 
@@ -183,25 +249,22 @@ This data is stored in the `CompletedQuickAgent` record and displayed in the gho
 
 ## System Prompt Templates
 
-When spawning agents, Clubhouse builds a system prompt using the provider's `buildSummaryInstruction()` method. This can include:
-
-- The agent's mission/task
-- Project context (path, branch)
-- Agent identity (name, ID)
-- Custom instructions from the durable agent config
-
 Template variables are expanded by `src/shared/template-engine.ts`:
+
 - `{{AGENT_NAME}}` — Agent display name
 - `{{AGENT_TYPE}}` — `durable` or `quick`
 - `{{WORKTREE_PATH}}` — Git worktree path
 - `{{BRANCH}}` — Current branch
 - `{{PROJECT_PATH}}` — Project root path
+- `{{SCP}}` — Source control provider
+- `{{BUILD_COMMAND}}`, `{{TEST_COMMAND}}`, `{{LINT_COMMAND}}` — Project commands
 
 ## Environment Variables
 
 When spawning agents, Clubhouse sets:
 - `CLUBHOUSE_AGENT_ID` — The agent's unique ID (for routing hook events)
 - `CLUBHOUSE_HOOK_NONCE` — UUID for hook authentication (PTY mode only)
+- Profile env vars (e.g., `CLAUDE_CONFIG_DIR`) when a profile is active
 
 And removes (to prevent conflicts with nested CLI instances):
 - `CLAUDECODE`

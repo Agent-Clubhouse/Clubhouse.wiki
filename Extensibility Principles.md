@@ -1,5 +1,7 @@
 # Extensibility Principles
 
+These three principles guide every architectural decision in Clubhouse. They determine where features live, how APIs evolve, and when to say no.
+
 ## Principle 1: Opinions Are Opt-In
 
 The way one person uses AI agents is not the way another will. Highly opinionated workflows are valuable — but only to the people who share those opinions. Baking them into the core turns a preference into an imposition.
@@ -18,6 +20,8 @@ A capability is: "plugins can react to agent status changes."
 An opinion is: "idle agents should be automatically paused after 5 minutes."
 
 Capabilities go in the host. Opinions go in plugins. When in doubt, ask: does this help everyone, or does it help people who work like me? If the latter, it's a plugin.
+
+This is why features like Automations, Issues tracking, and Wiki editing were migrated from core built-in plugins to the marketplace — they are valuable but opinionated. The three remaining built-in plugins (Hub, Terminal, Files) provide fundamental capabilities without imposing workflows.
 
 ## Principle 2: Change at the Least Obtrusive Layer
 
@@ -42,12 +46,16 @@ Clubhouse supports many diverse work patterns. A change that improves one workfl
 
 Defaulting to the outermost viable layer keeps the blast radius small, keeps options open, and lets the ecosystem grow without centralizing every decision.
 
+### In practice
+
+The [[Plugin System]] provides 22 permissions and 20 sub-APIs — enough surface area that most features can be built as community plugins without any core changes. The [[Orchestrator System]] is pluggable so new CLI backends can be added without modifying the host. [[Configuration and Customization]] features like themes, sound packs, and keyboard shortcuts are all user-controllable.
+
 ## Principle 3: Explicit Support, No Silent Regression
 
 Be explicit about which API versions we support. Fully support the ones we claim. Never quietly break them.
 
-- **Declare support explicitly.** The set of supported API versions is a source-of-truth list in code, not something implied by which tests happen to pass. If a version is in the list, we support it. If it's not, we don't.
-- **Supported means fully working.** Every method, type, and behavior documented for a supported version must work correctly. No stubs, no silent no-ops, no "mostly works." If we say we support v1, a v1 plugin runs exactly as v1 promises.
+- **Declare support explicitly.** The set of supported API versions is a source-of-truth list in code (`SUPPORTED_API_VERSIONS = [0.5, 0.6]`), not something implied by which tests happen to pass. If a version is in the list, we support it. If it's not, we don't.
+- **Supported means fully working.** Every method, type, and behavior documented for a supported version must work correctly. No stubs, no silent no-ops, no "mostly works." If we say we support v0.5, a v0.5 plugin runs exactly as v0.5 promises.
 - **Tests prove the commitment.** Each supported version has tests covering its full surface. A failing test for a supported version is a release blocker. If you need to change an existing test to make your code work, you are making a breaking change — rev the version instead.
 - **Reject what we don't support.** A plugin targeting an unsupported version is rejected at load time with a clear message. We don't load it and hope for the best.
 

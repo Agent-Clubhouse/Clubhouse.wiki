@@ -4,18 +4,18 @@
 
 - **Node.js** (LTS recommended)
 - **npm**
-- **macOS** (primary target; Electron supports Windows/Linux but packaging is macOS-focused)
+- **macOS** (primary target), **Windows**, or **Linux**
 
 ## Getting Started
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/Agent-Clubhouse/Clubhouse.git
 cd Clubhouse
 npm install
 npm start
 ```
 
-`npm start` launches Electron Forge's dev server with webpack hot reload.
+`npm start` launches Electron Forge's dev server with webpack hot reload on port 3456.
 
 ## Scripts
 
@@ -24,14 +24,14 @@ npm start
 | `npm start` | Development mode with hot reload |
 | `npm test` | Run all Vitest tests |
 | `npm run test:unit` | Unit tests (main + shared projects) |
-| `npm run test:components` | React component tests (renderer project) |
+| `npm run test:components` | React component tests (renderer project, jsdom) |
 | `npm run test:e2e` | Playwright end-to-end tests |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run typecheck` | TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | ESLint |
 | `npm run package` | Package as .app (no installer) |
 | `npm run make` | Build distributable installer |
-| `npm run validate` | Full pipeline: typecheck + test + make + e2e |
+| `npm run validate` | Full CI gate: typecheck → test → make → e2e |
 
 ## Project Structure
 
@@ -39,47 +39,81 @@ npm start
 src/
 ├── main/                    # Electron main process (Node.js)
 │   ├── index.ts             # App entry, window creation, menu
-│   ├── ipc/                 # IPC handler modules
+│   ├── ipc/                 # 14 IPC handler modules
 │   │   ├── agent-handlers.ts
+│   │   ├── agent-settings-handlers.ts
+│   │   ├── annex-handlers.ts
+│   │   ├── app-handlers.ts
 │   │   ├── file-handlers.ts
 │   │   ├── git-handlers.ts
+│   │   ├── marketplace-handlers.ts
 │   │   ├── plugin-handlers.ts
-│   │   └── ...
-│   ├── services/            # Core business logic
-│   │   ├── agent-system.ts     # Central agent orchestration
-│   │   ├── agent-config.ts     # Durable agent persistence
-│   │   ├── pty-manager.ts      # node-pty terminal management
-│   │   ├── headless-manager.ts # Headless agent spawning
-│   │   ├── hook-server.ts      # HTTP hook event server
-│   │   ├── config-pipeline.ts  # Config snapshot/restore
-│   │   ├── git-service.ts      # Git operations
-│   │   ├── file-service.ts     # File system operations
-│   │   ├── log-service.ts      # Structured logging
+│   │   ├── process-handlers.ts
+│   │   ├── profile-handlers.ts
+│   │   ├── project-handlers.ts
+│   │   ├── pty-handlers.ts
+│   │   ├── window-handlers.ts
+│   │   └── index.ts
+│   ├── services/            # Core business logic (~25 service modules)
+│   │   ├── agent-system.ts
+│   │   ├── agent-config.ts
+│   │   ├── pty-manager.ts
+│   │   ├── headless-manager.ts
+│   │   ├── hook-server.ts
+│   │   ├── config-pipeline.ts
+│   │   ├── materialization-service.ts
+│   │   ├── config-diff-service.ts
+│   │   ├── annex-server.ts
+│   │   ├── annex-permission-queue.ts
+│   │   ├── marketplace-service.ts
+│   │   ├── custom-marketplace-service.ts
+│   │   ├── plugin-update-service.ts
+│   │   ├── plugin-discovery.ts
+│   │   ├── profile-settings.ts
+│   │   ├── clubhouse-mode-settings.ts
+│   │   ├── sound-service.ts
+│   │   ├── notification-service.ts
+│   │   ├── git-service.ts
+│   │   ├── file-service.ts
+│   │   ├── log-service.ts
 │   │   └── ...
 │   ├── orchestrators/       # Provider implementations
-│   │   ├── types.ts            # OrchestratorProvider interface
-│   │   ├── registry.ts         # Provider registration
+│   │   ├── types.ts
+│   │   ├── registry.ts
+│   │   ├── shared.ts
 │   │   ├── claude-code-provider.ts
 │   │   ├── copilot-cli-provider.ts
-│   │   ├── opencode-provider.ts
-│   │   └── shared.ts           # Shared utilities
-│   └── util/                # Main process utilities
+│   │   ├── codex-cli-provider.ts
+│   │   └── opencode-provider.ts
+│   └── util/
 │
-├── renderer/                # React UI (browser process)
-│   ├── index.tsx            # React root
-│   ├── App.tsx              # Top-level component
+├── renderer/                # React 19 UI (browser process)
+│   ├── index.tsx
+│   ├── App.tsx
 │   ├── features/            # Feature modules
-│   │   ├── agents/             # Agent UI (terminal, avatar, list, dialogs)
-│   │   ├── settings/           # Settings pages
-│   │   ├── projects/           # Project dashboard, git banner
-│   │   ├── terminal/           # ShellTerminal (xterm.js)
-│   │   ├── plugins/            # Plugin management UI
-│   │   └── help/               # Help system
-│   ├── stores/              # Zustand state management
+│   │   ├── agents/
+│   │   ├── settings/
+│   │   ├── projects/
+│   │   ├── terminal/
+│   │   ├── plugins/
+│   │   ├── command-palette/
+│   │   ├── popout/
+│   │   ├── onboarding/
+│   │   └── help/
+│   ├── stores/              # 22 Zustand stores
 │   │   ├── agentStore.ts
 │   │   ├── projectStore.ts
 │   │   ├── orchestratorStore.ts
-│   │   ├── uiStore.ts
+│   │   ├── profileStore.ts
+│   │   ├── clubhouseModeStore.ts
+│   │   ├── commandPaletteStore.ts
+│   │   ├── keyboardShortcutsStore.ts
+│   │   ├── soundStore.ts
+│   │   ├── themeStore.ts
+│   │   ├── notificationStore.ts
+│   │   ├── annexStore.ts
+│   │   ├── pluginUpdateStore.ts
+│   │   ├── updateStore.ts
 │   │   └── ...
 │   ├── panels/              # Layout components
 │   │   ├── ProjectRail.tsx
@@ -91,46 +125,85 @@ src/
 │   │   ├── plugin-loader.ts
 │   │   ├── plugin-store.ts
 │   │   ├── manifest-validator.ts
-│   │   └── builtin/            # Built-in plugins
+│   │   ├── plugin-hotkeys.ts
+│   │   └── builtin/
 │   │       ├── hub/
 │   │       ├── terminal/
-│   │       ├── files/
-│   │       ├── automations/
-│   │       ├── issues/
-│   │       └── wiki/
-│   ├── hooks/               # Custom React hooks
-│   └── themes/              # Theme definitions
+│   │       └── files/
+│   ├── hooks/
+│   └── themes/              # 8 theme definitions
 │
 ├── preload/
-│   └── index.ts             # IPC bridge (window.clubhouse)
+│   └── index.ts             # IPC bridge (window.clubhouse) — 15 namespaces
 │
 └── shared/                  # Cross-process types and utilities
     ├── types.ts
-    ├── ipc-channels.ts
-    ├── plugin-types.ts
+    ├── ipc-channels.ts      # ~145 channel constants
+    ├── plugin-types.ts      # 22 permissions, 20 sub-APIs
+    ├── marketplace-types.ts
     ├── name-generator.ts
     └── template-engine.ts
 ```
+
+## Technology Stack
+
+| Layer | Technology | Version |
+|---|---|---|
+| Desktop framework | Electron | 40 |
+| UI framework | React | 19 |
+| State management | Zustand | 5 |
+| Styling | Tailwind CSS | 4 |
+| Code editor | Monaco Editor | 0.55 |
+| Terminal emulation | xterm.js | 6 + node-pty 1.1 |
+| Build system | Electron Forge | 7.11 + Webpack 5 |
+| Language | TypeScript | 5.9 |
+| Unit testing | Vitest | 4 |
+| E2E testing | Playwright | 1.58 |
+| Component testing | Testing Library | (React + user-event + jest-dom) |
+| Markdown | marked | 17 + highlight.js 11 |
+| WebSocket | ws | 8 |
+| LAN discovery | bonjour-service | 1.3 |
+| ZIP handling | adm-zip | 0.5 |
 
 ## Testing
 
 ### Test Framework
 
-The project uses **Vitest** with three test projects:
+The project uses **Vitest** with three test projects configured in `vitest.config.ts`:
 
-- **main** — Tests for main process services and orchestrator providers
-- **renderer** — React component tests using `@testing-library/react` and jsdom
-- **shared** — Tests for shared utilities
+| Project | Pattern | Environment | Setup |
+|---|---|---|---|
+| `main` | `src/main/**/*.test.ts` | node | — |
+| `renderer` | `src/renderer/**/*.test.{ts,tsx}` | jsdom | `test/setup-renderer.ts` |
+| `shared` | `src/shared/**/*.test.ts` | node | — |
+
+Shared config: `globals: true`, `mockReset: true`, `restoreMocks: true`.
+
+Module aliases for testing without Electron: `electron` → mock, `monaco-editor` → mock, `ws` → mock.
+
+### Test Coverage
+
+- **178 unit/integration test files** across `src/`
+- **16 Playwright E2E spec files** in `e2e/`
+
+Breakdown by area:
+- Main process services: 38 test files
+- IPC handlers: 13 test files
+- Orchestrator providers: 7 test files
+- Renderer stores: 22 test files (one per store + selector safety)
+- Renderer features: 34 test files
+- Plugins (including builtins): 28 test files
+- Shared utilities: 4 test files
 
 ### Important: `mockReset: true`
 
-The Vitest config enables `mockReset: true`, which auto-resets mock implementations between tests. Always set `mockReturnValue` / `mockResolvedValue` in `beforeEach`, not at module level:
+Auto-resets mock implementations between tests. Always set mocks in `beforeEach`:
 
 ```ts
 // WRONG — will be reset before tests run
 vi.mocked(someModule.someFunc).mockReturnValue('value');
 
-// RIGHT — set in beforeEach
+// RIGHT
 beforeEach(() => {
   vi.mocked(someModule.someFunc).mockReturnValue('value');
 });
@@ -138,89 +211,73 @@ beforeEach(() => {
 
 ### Writing Tests
 
-Tests live alongside their source files with a `.test.ts` suffix:
+Tests live alongside source files with a `.test.ts` suffix:
 
 ```
 src/main/services/agent-system.ts
 src/main/services/agent-system.test.ts
 ```
 
-Run a specific test file:
-```bash
-npx vitest run src/main/services/agent-system.test.ts
-```
-
 ### E2E Tests
 
-Playwright tests are in the `e2e/` directory and test the full Electron application. Run with:
+Playwright config (`playwright.config.ts`): 2-minute timeout, 1 retry, serial execution (required for Electron), traces retained on failure.
 
-```bash
-npm run test:e2e
-```
+Key E2E specs: app launch, onboarding, project switching, agent lifecycle, command palette, plugin system, pop-out windows, terminal, navigation, settings persistence.
 
 ## Build System
 
-- **Electron Forge** — Handles packaging and distribution
+- **Electron Forge** — Packaging and distribution
 - **Webpack** — Bundles main and renderer processes with TypeScript
 - **Monaco Editor Webpack Plugin** — Bundles Monaco editor workers
-- **node-loader** — Handles native Node.js modules (node-pty)
+- **node-loader** — Native Node.js modules (node-pty)
 - **Tailwind CSS** — PostCSS plugin for utility classes
 
 ### Output
 
 - `npm run package` → `out/Clubhouse-darwin-arm64/Clubhouse.app`
-- `npm run make` → `out/make/` (ZIP on macOS)
+- `npm run make` → `out/make/` (ZIP/DMG on macOS, Squirrel on Windows, Deb/RPM on Linux)
+
+### Code Signing
+
+- **macOS**: `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_ID_PASSWORD`, `APPLE_TEAM_ID`
+- **Windows**: Azure Trusted Signing
+- **App bundle ID**: `com.mason-allen.clubhouse`
+- Native module `node-pty` is unpacked from ASAR for compatibility
 
 ## Conventions
 
 ### IPC
 
-- All channel names are constants in `src/shared/ipc-channels.ts`
-- Handlers are organized by domain in `src/main/ipc/`
-- The preload bridge exposes them as `window.clubhouse.{namespace}.{method}()`
+- All channel names are constants in `src/shared/ipc-channels.ts` (12 domains, ~145 channels)
+- Handlers organized by domain in `src/main/ipc/` (14 modules)
+- Preload bridge exposes them as `window.clubhouse.{namespace}.{method}()`
 
 ### State Management
 
-- One Zustand store per domain concern
+- One Zustand store per domain concern (22 total)
 - Select primitive values in components to avoid re-render loops
 - Use optimistic updates with error rollback for async actions
 - Never call methods returning new arrays/objects inside Zustand selectors
 
 ### Orchestrator Providers
 
-- Each provider owns its binary discovery, command building, and hook parsing
-- Shared utilities go in `src/main/orchestrators/shared.ts`
-- File conventions are declared in the `conventions` property
+- Each provider owns binary discovery, command building, hook parsing, and profile env keys
+- Shared utilities in `src/main/orchestrators/shared.ts`
+- File conventions declared in the `conventions` property
 
 ### Plugins
 
-- Built-in plugins live in `src/renderer/plugins/builtin/`
+- Built-in plugins live in `src/renderer/plugins/builtin/` (hub, terminal, files)
 - Each plugin has `manifest.ts` and `main.ts` at minimum
-- Manifests declare permissions, contributions, and settings
-- The plugin API version is `0.5` — manifests declaring older versions are rejected
+- Plugin API version is 0.5 or 0.6 — older versions are rejected
+- Plugin hotkeys registered via `plugin-hotkeys.ts` registry
 
 ### Naming
 
-- Agent names are generated: `{adjective}-{animal}` for durable, `{adjective}-{noun}` for quick
-- Agent colors cycle through 8 predefined options (indigo, emerald, amber, rose, cyan, violet, orange, teal)
+- Agent names: `{adjective}-{animal}` for durable, `{adjective}-{noun}` for quick
+- Agent colors cycle through 8 options: indigo, emerald, amber, rose, cyan, violet, orange, teal
 - File names use kebab-case
 
 ## Data Storage
 
-| Data | Location |
-|------|----------|
-| Project list | `~/Library/Application Support/Clubhouse/projects.json` |
-| Orchestrator settings | `~/Library/Application Support/Clubhouse/orchestrator-settings.json` |
-| Headless settings | `~/Library/Application Support/Clubhouse/headless-settings.json` |
-| Theme | `~/Library/Application Support/Clubhouse/theme.json` |
-| Notification settings | `~/Library/Application Support/Clubhouse/notifications.json` |
-| Log settings | `~/Library/Application Support/Clubhouse/log-settings.json` |
-| Application logs | `~/Library/Application Support/Clubhouse/logs/` |
-| Agent transcripts | `~/.clubhouse/agent-logs/` |
-| Plugin data (global) | `~/.clubhouse/plugin-data/{pluginId}/` |
-| Plugin data (project) | `{project}/.clubhouse/plugin-data/{pluginId}/` |
-| Plugin data (local) | `{project}/.clubhouse/plugin-data-local/{pluginId}/` |
-| Community plugins | `~/.clubhouse/plugins/` |
-| Project icons | `~/.clubhouse/project-icons/` |
-| Durable agent configs | `{project}/.clubhouse/agents.json` |
-| Startup marker | `~/.clubhouse/startup-marker.json` |
+See [[Configuration and Customization#Data Storage Locations]] for the complete reference of all storage locations.

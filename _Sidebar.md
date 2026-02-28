@@ -10,3 +10,7 @@
 **Extensibility**
 - [[Extensibility Principles]]
 - [[Plugin System]]
+
+**Features**
+- [[Configuration and Customization]]
+- [[Annex Companion]]
