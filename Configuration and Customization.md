@@ -4,7 +4,9 @@ Clubhouse provides extensive customization across themes, keyboard shortcuts, so
 
 ## Themes
 
-Clubhouse ships with 8 themes:
+Clubhouse ships with 8 built-in themes, plus 30 additional themes available via 6 theme pack plugins in the marketplace:
+
+### Built-in Themes
 
 | Theme | Type | Notes |
 |---|---|---|
@@ -17,12 +19,33 @@ Clubhouse ships with 8 themes:
 | Solarized Dark | Dark | Precision-engineered classic. |
 | Terminal | Dark | Green-on-black hacker aesthetic. Forces monospace fonts. |
 
-Each theme defines three color groups:
-- **UI colors** (15 tokens) — base, mantle, crust, text, subtext, surface, accent, link, warning, error, info, success
-- **Syntax highlighting** (16 tokens) — keyword, string, number, comment, function, type, variable, etc.
-- **Terminal colors** (18 tokens) — Full xterm-256 palette (8 standard + 8 bright + background/foreground/cursor)
+### Theme Pack Plugins
 
-Themes are applied as CSS custom properties. On Windows, the native title bar overlay is updated to match. Theme choice is persisted and cached to `localStorage` for flash-free startup.
+Six theme packs provide 30 additional themes (5 each). These use the Plugin API v0.7 `pack` kind — manifest-only plugins with no JavaScript:
+
+| Pack | Themes | Highlights |
+|---|---|---|
+| **Spring Themes** | Cherry Blossom, Spring Meadow, Wisteria, Daffodil, Moonlit Garden | Soft pastels, serif fonts, gradient backgrounds |
+| **Summer Themes** | Sunset Beach, Ocean Breeze, Tropical, Golden Hour, Midnight Swim | Warm corals, cool teals, playful fonts |
+| **Fall Themes** | Maple, Harvest, Pumpkin Spice, Amber Forest, Twilight Ember | Rich reds, earthy browns, classic serifs |
+| **Ocean Themes** | Coral Reef, Tide Pool, Pacific, Deep Sea, Abyssal | Coastal tones, bioluminescent accents |
+| **Neon Themes** | Cyberpunk, Synthwave, Neon Tokyo, Electric, Vaporwave | Hot pinks, electric cyans, monospace fonts |
+| **Tech Modern** | Redmond, Mountain View, Cupertino, AI Lab, Seattle | Platform-inspired designs (Windows, Google, Apple) |
+
+Theme packs leverage v0.7 features: `ThemeFonts` for custom font families, `ThemeGradients` for CSS gradient decorations. See [[Plugin System#Creating a Theme Pack]] for how to create your own.
+
+### Theme Structure
+
+Each theme defines three color groups:
+- **UI colors** (15 tokens) — base, mantle, crust, text, subtext0, subtext1, surface0, surface1, surface2, accent, link, warning, error, info, success
+- **Syntax highlighting** (16 tokens) — keyword, string, number, comment, function, type, variable, etc.
+- **Terminal colors** (22 tokens) — Full xterm-256 palette (8 standard + 8 bright + background/foreground/cursor/selection/selectionForeground/cursorAccent)
+
+Optional additions (v0.7):
+- **Fonts** — `ui` and `mono` font family overrides
+- **Gradients** — `background`, `surface`, and `accent` CSS gradient decorations (gated behind `themeGradients` experimental flag)
+
+Themes are applied as CSS custom properties. All toggles use `rgb(var(--ctp-accent))` to respect the active theme's accent color. On Windows, the native title bar overlay is updated to match. Theme choice is persisted and cached to `localStorage` for flash-free startup.
 
 Plugins can access the current theme and subscribe to changes via the [[Plugin System|Theme API]].
 
@@ -74,37 +97,11 @@ Plugin shortcuts (registered via `commands.registerWithHotkey()`) can also be re
 
 Overrides are persisted to `localStorage`.
 
-## Sound Packs
+## Notifications & Alerts
 
-Custom notification sounds can replace the default OS sounds.
+Notifications and sounds are managed together in Settings → Notifications & Alerts (previously split between "Notifications" and "Sounds" pages):
 
-### Sound Events
-
-| Event | Trigger |
-|---|---|
-| `agent-done` | Agent finished |
-| `error` | Tool error |
-| `permission` | Agent needs permission |
-| `notification` | General notification |
-
-### Sound Pack Structure
-
-Sound packs are directories in `~/.clubhouse/sounds/<packName>/` containing audio files named after events (e.g., `agent-done.mp3`, `error.wav`, `permission.ogg`). Supported formats: `.mp3`, `.wav`, `.ogg`. An optional `manifest.json` can provide name, description, and author.
-
-### Sources
-
-- **User packs** — Imported from local directories via Settings → Notifications
-- **Plugin packs** — Registered by plugins via the Sounds API
-
-### Settings
-
-- Per-event enable/disable and volume (0-100, default 80)
-- Per-project active pack override
-- When a custom pack is active, OS notification sounds are silenced and the custom sound plays instead
-
-## Notifications
-
-Desktop notifications are managed in Settings → Notifications:
+### Notification Settings
 
 | Setting | Default | Description |
 |---|---|---|
@@ -118,6 +115,58 @@ Desktop notifications are managed in Settings → Notifications:
 **Visibility suppression**: Notifications are suppressed if the agent is currently visible — the app has focus AND the agent is selected in the agents panel or visible in a Hub pane.
 
 Clicking a notification brings the app to focus and navigates to the agent.
+
+**App-level settings** show notifications, badges, and sounds. **Project-level settings** show badges and sound overrides.
+
+### Sound Events
+
+Clubhouse supports 9 sound events:
+
+| Event | Trigger |
+|---|---|
+| `agent-done` | Agent finished |
+| `error` | Tool error |
+| `permission` | Agent needs permission |
+| `permission-granted` | Permission approved |
+| `permission-denied` | Permission denied |
+| `agent-wake` | Agent woken up |
+| `agent-sleep` | Agent went to sleep |
+| `agent-focus` | Agent received focus |
+| `notification` | General notification |
+
+### Sound Pack Structure
+
+Sound packs are directories in `~/.clubhouse/sounds/<packName>/` containing audio files named after events (e.g., `agent-done.mp3`, `error.wav`, `permission.ogg`). Supported formats: `.mp3`, `.wav`, `.ogg`. An optional `manifest.json` can provide name, description, and author.
+
+### Sound Sources
+
+- **User packs** — Imported from local directories via Settings → Notifications & Alerts
+- **Plugin packs** — Registered by plugins via the Sounds API
+
+### Sound Settings
+
+- Per-event enable/disable and volume (0-100, default 80)
+- Per-project active pack override
+- When a custom pack is active, OS notification sounds are silenced and the custom sound plays instead
+
+## Settings Navigation
+
+The settings UI is organized into the following sections:
+
+**App-level:**
+- Display & UI
+- Orchestrators & Agents (includes Session Name on Quit, relocated from Display & UI)
+- Notifications & Alerts (consolidated: notifications + badges + sounds)
+- Keyboard Shortcuts
+- Annex (renamed from "Annex Server"; includes Annex Control with satellite toggle)
+- Plugins
+- MCP (behind `mcp` experimental flag)
+- Experimental
+
+**Project-level:**
+- Badges and sound overrides
+
+Note: The "Getting Started" page has been removed (GitHub issue #1046 tracks a replacement help system).
 
 ## Orchestrator Profiles
 

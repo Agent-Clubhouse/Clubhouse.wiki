@@ -1,8 +1,30 @@
 # Extensibility Principles
 
-These three principles guide every architectural decision in Clubhouse. They determine where features live, how APIs evolve, and when to say no.
+These five principles guide every architectural decision in Clubhouse. The first two shape how the team builds Clubhouse itself; the last three shape how the platform extends. Together they determine where features live, how APIs evolve, and when to say no.
 
-## Principle 1: Opinions Are Opt-In
+## Principle 1: Agents Are First-Class Contributors
+
+AI agents are not second-class automation bolted onto a human workflow. They are contributors with the same standing as any human developer. The codebase, tooling, and processes are designed so that agents can participate fully.
+
+- **Worktree isolation.** Every durable agent gets its own git worktree and branch. Agents work in parallel without stepping on each other or on human work. This is the foundation — without isolation, multi-agent workflows are fragile.
+- **Equal validation bar.** Agent-authored code goes through the same CI pipeline, the same test suite, the same review process. There is no shortcut for "it was written by an agent." If a human PR needs tests, an agent PR needs tests.
+- **Docs for everyone.** Documentation is written for both human and agent readers. CLAUDE.md files, agent templates, and skills are first-class project artifacts — not afterthoughts. When an agent wakes up in a worktree, it should have everything it needs to be productive.
+- **Automation by default.** If a workflow step can be automated, it should be. Clubhouse Mode materializes configuration. Skills encode repeatable tasks. The hook system enables real-time monitoring. The goal is to remove friction from agent participation, not to add ceremony.
+
+## Principle 2: Extreme Bias for Test Coverage
+
+Every change must include tests. This is not a guideline — it is a gate.
+
+- **Every PR must include tests.** No exceptions. A feature without tests is not done. A bug fix without a regression test is not done. The CI pipeline (`validate.yml`) enforces this across all platforms.
+- **All-platform CI.** Tests run on macOS, Windows, and Linux. A test that passes on one platform and fails on another is a bug, not a platform quirk.
+- **Failing test = release blocker.** A failing test for a supported configuration is a release blocker. Tests are not aspirational — they are contractual.
+- **API version contract tests.** Each supported plugin API version has tests covering its full surface. These tests prove that the version contract is being honored. See Principle 5 for why this matters.
+
+### Why this matters for extensibility
+
+Plugins depend on stable APIs. If the host can ship changes that quietly break supported API versions, plugin authors cannot trust the platform. Test coverage is not just about quality — it is the mechanism that makes the API contract credible.
+
+## Principle 3: Opinions Are Opt-In
 
 The way one person uses AI agents is not the way another will. Highly opinionated workflows are valuable — but only to the people who share those opinions. Baking them into the core turns a preference into an imposition.
 
@@ -23,7 +45,7 @@ Capabilities go in the host. Opinions go in plugins. When in doubt, ask: does th
 
 This is why features like Automations, Issues tracking, and Wiki editing were migrated from core built-in plugins to the marketplace — they are valuable but opinionated. The three remaining built-in plugins (Hub, Terminal, Files) provide fundamental capabilities without imposing workflows.
 
-## Principle 2: Change at the Least Obtrusive Layer
+## Principle 4: Change at the Least Obtrusive Layer
 
 Make changes at the outermost layer that can support them. Each layer inward affects more users and is harder to reverse.
 
@@ -48,14 +70,14 @@ Defaulting to the outermost viable layer keeps the blast radius small, keeps opt
 
 ### In practice
 
-The [[Plugin System]] provides 22 permissions and 20 sub-APIs — enough surface area that most features can be built as community plugins without any core changes. The [[Orchestrator System]] is pluggable so new CLI backends can be added without modifying the host. [[Configuration and Customization]] features like themes, sound packs, and keyboard shortcuts are all user-controllable.
+The [[Plugin System]] provides 23 permissions and 20 sub-APIs — enough surface area that most features can be built as community plugins without any core changes. The [[Orchestrator System]] is pluggable so new CLI backends can be added without modifying the host. [[Configuration and Customization]] features like themes, sound packs, and keyboard shortcuts are all user-controllable.
 
-## Principle 3: Explicit Support, No Silent Regression
+## Principle 5: Explicit Support, No Silent Regression
 
 Be explicit about which API versions we support. Fully support the ones we claim. Never quietly break them.
 
-- **Declare support explicitly.** The set of supported API versions is a source-of-truth list in code (`SUPPORTED_API_VERSIONS = [0.5, 0.6]`), not something implied by which tests happen to pass. If a version is in the list, we support it. If it's not, we don't.
-- **Supported means fully working.** Every method, type, and behavior documented for a supported version must work correctly. No stubs, no silent no-ops, no "mostly works." If we say we support v0.5, a v0.5 plugin runs exactly as v0.5 promises.
+- **Declare support explicitly.** The set of supported API versions is a source-of-truth list in code (`SUPPORTED_API_VERSIONS = [0.5, 0.6, 0.7]`), not something implied by which tests happen to pass. If a version is in the list, we support it. If it's not, we don't.
+- **Supported means fully working.** Every method, type, and behavior documented for a supported version must work correctly. No stubs, no silent no-ops, no "mostly works." If we say we support v0.6, a v0.6 plugin runs exactly as v0.6 promises.
 - **Tests prove the commitment.** Each supported version has tests covering its full surface. A failing test for a supported version is a release blocker. If you need to change an existing test to make your code work, you are making a breaking change — rev the version instead.
 - **Reject what we don't support.** A plugin targeting an unsupported version is rejected at load time with a clear message. We don't load it and hope for the best.
 
@@ -65,6 +87,6 @@ Supporting old versions has a real cost. When that cost begins to constrain the 
 
 Dropping a version is not a failure. Carrying a version we can't properly maintain is. A clean, announced drop is better than slow erosion where the version technically loads but subtly breaks.
 
-### Relationship to Principle 2
+### Relationship to Principle 4
 
-This principle serves Principle 2. The layer model only works if plugin authors can trust the API layer beneath them. If we silently regress a supported version, plugins break through no fault of their own — and authors are forced to work around host instability instead of building on a stable platform. Explicit support and no-regression are what make the outer layers viable.
+This principle serves Principle 4. The layer model only works if plugin authors can trust the API layer beneath them. If we silently regress a supported version, plugins break through no fault of their own — and authors are forced to work around host instability instead of building on a stable platform. Explicit support and no-regression are what make the outer layers viable.

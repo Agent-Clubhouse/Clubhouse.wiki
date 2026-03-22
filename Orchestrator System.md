@@ -142,6 +142,7 @@ When spawning an agent, the orchestrator is resolved with cascading priority:
 | Hooks | yes | — | yes | — |
 | Session resume | yes | yes | yes | yes |
 | Permissions | yes | yes | yes | — |
+| MCP config | yes | yes | yes | — |
 | Badge | — | Beta | Beta | Beta |
 
 ## Built-in Providers
@@ -206,6 +207,7 @@ The primary and most full-featured provider.
 | Config dir | `.codex` |
 | Instructions | `AGENTS.md` (project root) |
 | Config | `.codex/config.toml` |
+| MCP config | `.codex/config.toml` (`[mcp_servers.*]` sections) |
 
 **Models**: Dynamic from `codex --help`, fallback: default, gpt-5.3-codex, gpt-5.2-codex, codex-mini-latest, gpt-5
 
@@ -215,10 +217,13 @@ The primary and most full-featured provider.
 - Resume: `--continue` (no specific session ID)
 - Free agent mode: `--full-auto`
 - Model: `--model <model>`
+- MCP config: `-c` config-override flags at spawn time
 
 **Headless mode**: `codex exec <prompt> --json --full-auto`
 
 **Hooks**: Limited — only supports agent-turn-complete (mapped to `stop`). No granular tool hooks.
+
+**MCP config support**: Codex CLI agents now receive MCP server config on wake. Clubhouse uses lightweight TOML serialization helpers to convert MCP server definitions into Codex CLI's `[mcp_servers.*]` config.toml format (no external TOML library). The full lifecycle is: **snapshot → inject → restore** — on agent exit, the `[mcp_servers.clubhouse]` section is stripped from config.toml, preserving user config. Additionally, `buildMcpArgs()` generates `-c` config-override flags for CLI-arg-based MCP injection at spawn time.
 
 **Default permissions**:
 - Durable: `shell(git:*)`, `shell(npm:*)`, `shell(npx:*)`
@@ -241,6 +246,7 @@ The primary and most full-featured provider.
 **Spawn flags**:
 - Resume: `--resume <sessionId>` or `--continue` (only in interactive mode, not with `-p`)
 - Free agent mode: `--yolo`
+- Autopilot (free agent mode): `--autopilot`
 - Model: `--model <model>`
 - Allowed tools: `--allow-tool <tool>` (repeated)
 

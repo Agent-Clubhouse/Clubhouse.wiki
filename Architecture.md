@@ -30,7 +30,7 @@ Clubhouse is an Electron 40 application built with React 19, TypeScript 5.9, and
 │  ┌──────────┐  ┌──────────┐  ┌──────────────────┐  │
 │  │  React   │  │  Zustand  │  │     Plugin       │  │
 │  │   UI     │  │  Stores   │  │     System       │  │
-│  │          │  │  (22)     │  │    (API v0.6)    │  │
+│  │          │  │  (22)     │  │    (API v0.7)    │  │
 │  └──────────┘  └──────────┘  └──────────────────┘  │
 │                                                     │
 │  ┌──────────────────────────────────────────────┐   │
@@ -48,7 +48,7 @@ The main process runs in Node.js and handles all system-level operations:
 - **Services** — PTY management, git operations, file I/O, logging, plugin storage, Annex server, materialization
 - **IPC handlers** — 14 handler modules responding to renderer requests via typed channels
 - **Hook server** — HTTP server receiving real-time events from running agents
-- **Annex server** — LAN HTTP+WebSocket server for iOS companion monitoring
+- **Annex server** — LAN HTTP+WebSocket server for remote monitoring and canvas control
 
 Key directories:
 - `index.ts` — App entry point, window creation, menu setup
@@ -73,7 +73,7 @@ Key directories:
 - `features/` — Domain-specific UI (agents, settings, command-palette, popout, etc.)
 - `stores/` — 22 state containers
 - `plugins/` — Plugin system (loader, API factory, validator, hotkey registry, builtin/)
-- `themes/` — 8 theme definitions
+- `themes/` — 8 built-in theme definitions (30+ additional via theme pack plugins)
 
 ### Preload Bridge (`src/preload/`)
 
@@ -105,7 +105,7 @@ Types, constants, and utilities used by both processes:
 
 - `types.ts` — Core data types (Agent, Project, CompletedQuickAgent, OrchestratorProfile, etc.)
 - `ipc-channels.ts` — All ~145 IPC channel name constants across 12 domains
-- `plugin-types.ts` — Plugin manifest and API type definitions (22 permissions, 20 sub-APIs)
+- `plugin-types.ts` — Plugin manifest and API type definitions (23 permissions, 20 sub-APIs)
 - `marketplace-types.ts` — Marketplace registry and release types
 - `name-generator.ts` — Agent name and color generation
 - `template-engine.ts` — `{{VAR}}` expansion for system prompts

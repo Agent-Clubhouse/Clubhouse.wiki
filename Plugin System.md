@@ -1,6 +1,6 @@
 # Plugin System
 
-Clubhouse has a plugin system that powers its built-in features (Hub, Files, Terminal) and supports community and marketplace extensions. The plugin model is central to Clubhouse's design philosophy — see [[Extensibility Principles]] for why opinions belong in plugins, not the core. Plugins can contribute tabs, sidebar items, commands, settings, sound packs, and access a rich API for interacting with agents, files, git, and the UI.
+Clubhouse has a plugin system that powers its built-in features (Hub, Files, Terminal) and supports community and marketplace extensions. The plugin model is central to Clubhouse's design philosophy — see [[Extensibility Principles]] for why opinions belong in plugins, not the core. Plugins can contribute tabs, sidebar items, commands, settings, sound packs, color themes, agent config, global dialogs, and access a rich API for interacting with agents, files, git, and the UI.
 
 ## Plugin Manifest
 
@@ -13,9 +13,10 @@ interface PluginManifest {
   version: string;
   description?: string;
   author?: string;
-  engine: { api: number };                 // Supported: 0.5, 0.6
+  engine: { api: number };                 // Supported: 0.5, 0.6, 0.7
   scope: 'project' | 'app' | 'dual';
-  main?: string;                           // Path to main module (default: main.js)
+  kind?: PluginKind;                       // 'plugin' (default) or 'pack'
+  main?: string;                           // Path to main module (default: main.js). Not required for 'pack' kind.
   permissions?: PluginPermission[];
   contributes?: PluginContributes;
   settingsPanel?: 'declarative' | 'custom';
@@ -23,6 +24,13 @@ interface PluginManifest {
   allowedCommands?: string[];              // Requires 'process' permission
 }
 ```
+
+### Plugin Kind
+
+Plugins have a `kind` field (API v0.7):
+
+- **`plugin`** (default) — Standard plugin with a main JavaScript module, activate/deactivate lifecycle, and UI components.
+- **`pack`** — Headless, manifest-only plugin with no JavaScript. Used for plugins that only contribute static assets like color themes. No `main` module, no build step, no tests needed.
 
 ### Scope
 
@@ -49,10 +57,13 @@ interface PluginContributes {
   storage?: { scope: 'project' | 'project-local' | 'global' };
   help?: { topics?: PluginHelpTopic[] };        // Required for API >= 0.5
   sounds?: PluginSoundPackDeclaration;
+  themes?: PluginThemeDeclaration[];            // API v0.7 — contribute color themes
+  agentConfig?: PluginAgentConfigDeclaration;   // API v0.7 — auto-inject agent config on install
+  globalDialog?: PluginGlobalDialogDeclaration; // API v0.7 — register a global dialog action
 }
 ```
 
-**Commands** (API v0.6):
+**Commands** (API v0.6+):
 ```ts
 interface PluginCommandDeclaration {
   id: string;
@@ -78,9 +89,49 @@ interface PluginSettingDeclaration {
 ```ts
 interface PluginSoundPackDeclaration {
   name: string;
-  sounds: Record<string, string>;  // Event name -> file path relative to plugin dir
+  sounds: Partial<Record<SoundEvent, string>>;  // Sound event -> file path relative to plugin dir
 }
 ```
+
+Note: In API v0.7, sound pack `sounds` keys must be valid `SoundEvent` values (see [[Configuration and Customization#Sound Events]]). The previous `Record<string, string>` with arbitrary keys is no longer accepted.
+
+**Themes** (API v0.7):
+```ts
+interface PluginThemeDeclaration {
+  id: string;
+  name: string;
+  type: 'dark' | 'light';
+  colors: ThemeColors;       // 15 UI color tokens
+  hljs: HljsColors;         // 16 syntax highlighting tokens
+  terminal: TerminalColors;  // 22 terminal color tokens
+  fonts?: ThemeFonts;        // Optional font family overrides (ui?, mono?)
+  gradients?: ThemeGradients; // Optional CSS gradient decorations (background?, surface?, accent?)
+}
+```
+
+Theme packs are the primary use case for the `pack` plugin kind — see the 6 official theme packs in the marketplace for examples.
+
+**Agent Config** (API v0.7):
+```ts
+interface PluginAgentConfigDeclaration {
+  skills?: Record<string, string>;
+  mcpServers?: Record<string, unknown>;
+  agentTemplates?: Record<string, string>;
+}
+```
+
+Declares agent configuration to auto-inject when the plugin is installed.
+
+**Global Dialog** (API v0.7):
+```ts
+interface PluginGlobalDialogDeclaration {
+  label: string;
+  icon?: string;
+  keybinding?: string;
+}
+```
+
+Registers a global dialog action. The plugin must export a `DialogPanel` component to render the dialog content.
 
 ## Permissions
 
@@ -90,6 +141,7 @@ Plugins must declare which API namespaces they need. The permission system is en
 |---|---|
 | `files` | Read/write files within the project directory |
 | `files.external` | Access files outside the project (requires `externalRoots`) |
+| `files.watch` | Watch files matching a glob pattern for changes (API v0.7) |
 | `git` | Git status, log, branch, diffs |
 | `terminal` | Spawn and control PTY sessions |
 | `agents` | Spawn, monitor, and manage AI agents |
@@ -111,7 +163,7 @@ Plugins must declare which API namespaces they need. The permission system is en
 | `sounds` | Register and manage custom notification sound packs |
 | `theme` | Read current theme and subscribe to theme changes |
 
-**Permission hierarchy**: Sub-permissions require their base permission. `agent-config.cross-project`, `agent-config.permissions`, and `agent-config.mcp` all require `agent-config`. `agents.free-agent-mode` requires `agents`. `files.external` requires `externalRoots` entries. `process` requires `allowedCommands` entries (no path separators allowed).
+**Permission hierarchy**: Sub-permissions require their base permission. `agent-config.cross-project`, `agent-config.permissions`, and `agent-config.mcp` all require `agent-config`. `agents.free-agent-mode` requires `agents`. `files.external` requires `externalRoots` entries. `files.watch` requires `files`. `process` requires `allowedCommands` entries (no path separators allowed).
 
 ## Plugin API
 
@@ -157,6 +209,7 @@ interface FilesAPI {
   mkdir(relativePath: string): Promise<void>;
   delete(relativePath: string): Promise<void>;
   showInFolder(relativePath: string): Promise<void>;
+  watch(glob: string, callback: (events: FileEvent[]) => void): Disposable;  // API v0.7, requires 'files.watch'
   forRoot(rootName: string): FilesAPI;  // Requires 'files.external'
 }
 ```
@@ -187,6 +240,8 @@ interface AgentsAPI {
   onAnyChange(callback: () => void): Disposable;
 }
 ```
+
+Note: `AgentInfo.status` now includes `'creating'` in addition to `'running'`, `'sleeping'`, `'waking'`, and `'error'`.
 
 ### Terminal API
 
@@ -293,6 +348,15 @@ interface ThemeInfo {
 }
 ```
 
+### Hub API
+
+```ts
+interface HubAPI {
+  // Always available (no permission required)
+  // Note: HubAPI.refresh() was removed in API v0.7
+}
+```
+
 ### Other APIs
 
 | API | Key Methods |
@@ -324,6 +388,7 @@ interface PluginModule {
   SidebarPanel?: React.ComponentType<{ api: PluginAPI }>;
   HubPanel?: React.ComponentType<HubPanelProps>;
   SettingsPanel?: React.ComponentType<{ api: PluginAPI }>;
+  DialogPanel?: React.ComponentType<{ api: PluginAPI; onClose: () => void }>;  // API v0.7
 }
 ```
 
@@ -333,6 +398,7 @@ interface PluginModule {
 - **SidebarPanel** — Optional sidebar shown alongside MainPanel (for `sidebar-content` layout).
 - **HubPanel** — Optional panel for rendering inside Hub panes.
 - **SettingsPanel** — Custom settings UI (alternative to declarative settings).
+- **DialogPanel** — Optional global dialog modal overlay component (API v0.7). Requires a `globalDialog` contribution in the manifest.
 
 ## Plugin Lifecycle
 
@@ -340,10 +406,10 @@ interface PluginModule {
 2. **Built-in registration** — Built-in plugins (Hub, Terminal, Files) are registered and auto-enabled.
 3. **External plugin toggle** — Users can enable/disable community plugin loading globally.
 4. **Discovery** — Community plugins discovered by scanning `~/.clubhouse/plugins/` for `manifest.json` files. Marketplace-installed plugins are identified by a `.marketplace` marker file.
-5. **Validation** — Manifests validated against `SUPPORTED_API_VERSIONS` (0.5, 0.6). Invalid manifests marked `incompatible`.
+5. **Validation** — Manifests validated against `SUPPORTED_API_VERSIONS` (0.5, 0.6, 0.7). Invalid manifests marked `incompatible`.
 6. **Registration** — Valid plugins added to the plugin store with status `registered`.
 7. **Enabling** — Users enable plugins via Settings → Plugins.
-8. **Activation** — When a plugin's tab or rail item is first rendered, `activate()` is called.
+8. **Activation** — When a plugin's tab or rail item is first rendered, `activate()` is called. For `pack` kind plugins, no activation occurs (manifest-only).
 9. **Deactivation** — On app shutdown or plugin disable, `deactivate()` is called and all subscriptions disposed.
 10. **Hot-reload** — `hotReloadPlugin()` tears down all contexts, re-reads manifest from disk, and re-activates.
 
@@ -385,6 +451,24 @@ interface MarketplaceRelease {
 }
 ```
 
+### Published Plugins
+
+The official registry contains 7 published plugins:
+
+| Plugin | Version | Scope | Description |
+|--------|---------|-------|-------------|
+| **Bug Report** | 1.0.0 | app | File bug reports and feature requests as GitHub issues |
+| **Automations** | 1.2.1 | project | Cron-scheduled agent tasks with Run Now, missed-run policies, orchestrator selection |
+| **GitHub Issue Tracker** | 1.1.0 | project | Full issue management |
+| **KanBoss** | 1.1.0 | project | Kanban boards with AI automation |
+| **Azure DevOps Work Items** | 1.1.0 | project | ADO work item management |
+| **Wiki** | 1.2.1 | project | Markdown wiki browser/editor |
+| **Pomodoro** | 1.1.0 | project | Visual timer with session tracking |
+
+**Featured plugins**: KanBoss, Automations, Bug Report.
+
+Additionally, 6 theme pack plugins (30 themes total) exist in the Workshop repo but are not yet published to the registry.
+
 ### Installation Flow
 
 1. Download zip from the asset URL
@@ -425,6 +509,13 @@ Default-enabled on fresh install: Hub, Terminal, Files.
 
 Previous built-in plugins (Automations, Issues, Wiki) have been migrated to the marketplace as community plugins.
 
+## Migration: API v0.6 → v0.7
+
+1. **Remove calls to `HubAPI.refresh()`** — This method no longer exists.
+2. **Update sound pack `sounds` keys** — Must be valid `SoundEvent` values (`agent-done`, `error`, `permission`, `permission-granted`, `permission-denied`, `agent-wake`, `agent-sleep`, `agent-focus`, `notification`). Arbitrary string keys are no longer accepted.
+3. **Handle `'creating'` agent status** — `AgentInfo.status` now includes `'creating'` in addition to existing values.
+4. **New opt-in features** — `files.watch`, `contributes.themes`, `contributes.agentConfig`, `contributes.globalDialog`, and `DialogPanel` export are all optional.
+
 ## Security
 
 - **Permission gating** — Every sub-API is wrapped with a `gated()` function. Unauthorized access triggers plugin deactivation.
@@ -446,7 +537,7 @@ Previous built-in plugins (Automations, Issues, Wiki) have been migrated to the 
   "name": "My Plugin",
   "version": "1.0.0",
   "description": "Does something cool",
-  "engine": { "api": 0.6 },
+  "engine": { "api": 0.7 },
   "scope": "project",
   "permissions": ["files", "notifications"],
   "main": "main.js",
@@ -469,6 +560,33 @@ exports.MainPanel = ({ api }) => {
 ```
 
 4. Enable the plugin in Settings → Plugins.
+
+### Creating a Theme Pack
+
+Theme packs use the `pack` kind — no JavaScript required:
+
+```json
+{
+  "id": "my-themes",
+  "name": "My Theme Pack",
+  "version": "1.0.0",
+  "kind": "pack",
+  "engine": { "api": 0.7 },
+  "scope": "app",
+  "contributes": {
+    "themes": [
+      {
+        "id": "my-dark-theme",
+        "name": "My Dark Theme",
+        "type": "dark",
+        "colors": { "base": "#1e1e2e", "text": "#cdd6f4", "accent": "#89b4fa", ... },
+        "hljs": { "keyword": "#cba6f7", "string": "#a6e3a1", ... },
+        "terminal": { "black": "#45475a", "red": "#f38ba8", ... }
+      }
+    ]
+  }
+}
+```
 
 ### Guidelines
 

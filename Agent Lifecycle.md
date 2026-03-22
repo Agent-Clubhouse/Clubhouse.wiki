@@ -58,13 +58,21 @@ Bash(git:*), Bash(npm:*), Bash(npx:*), Read, Write, Edit, Glob, Grep
 type AgentStatus = 'running' | 'sleeping' | 'creating' | 'error';
 ```
 
+Note: The app also uses a `waking` visual state internally (amber status ring, broadcast via IPC) but this is not part of the plugin-observable `AgentStatus` type. Plugins see the transition as `sleeping` → `running`.
+
 **State transitions**:
 
 - `creating` → `running` — Durable agent worktree setup complete, CLI spawned
-- `sleeping` → `running` — Durable agent woken (re-spawned)
+- `sleeping` → (`waking`) → `running` — Durable agent woken; app shows amber status ring during wake, transitions to `running` on first hook event
 - `running` → `sleeping` — Agent exits normally
 - `running` → `error` — Spawn fails, or durable agent exits within 3 seconds (treated as launch failure)
 - `sleeping`/`error` → `running` — Auto-transition if a hook event arrives for a non-running agent (externally woken, e.g., via Annex)
+
+**Visual indicators**:
+- `running` — Green status ring
+- `waking` (app-internal) — Amber status ring, shown during wake before first hook event
+- `sleeping` — Grey status ring
+- `creating` — Spinner
 
 **Detailed status** (derived from hook events):
 
@@ -81,6 +89,43 @@ type AgentDetailedState = 'idle' | 'working' | 'needs_permission' | 'tool_error'
 | `permission_request` | `needs_permission` | "Needs permission" |
 
 Stale detailed statuses are cleared after 30 seconds, except `needs_permission` which persists indefinitely.
+
+## Agent-to-Agent Communication
+
+Clubhouse supports direct communication between agents through **wires** and broader collaboration through **group projects**.
+
+### Wires
+
+Wires are point-to-point connections between two durable agents. When a wire is established, each agent receives MCP tools for communicating with the other.
+
+**MCP tools available via wires**:
+
+| Tool | Description |
+|---|---|
+| `send_message` | Send a text message to the wired agent (injected via PTY) |
+| `send_file` | Write content to a temp file and send a notification with the file path. Auto-cleanup after 5 minutes. Useful for long messages, structured data (JSON, code). |
+| `wake` | Send a carriage return to nudge an idle agent without injecting text. Lighter alternative to `send_message`. |
+| `get_status` | Check the wired agent's current status |
+
+**Wire sleep/wake persistence**: Wires now persist visually when durable agents sleep — rendered at 0.35 opacity (dimmed) instead of being removed. When the target agent is sleeping:
+- MCP tools narrow to `get_status` + `wake` only
+- A "Wake Agent" button (amber) appears in the wire config popover
+- On wake, the full toolset auto-expands back to all available tools
+
+**Wire instructions**: Each wire can have custom instructions that are injected into both agents' context, describing how they should collaborate. Instructions propagate to both sides of bidirectional wires.
+
+**Chunked bracketed paste**: Multi-line PTY injection (used by `send_message`) sends in configurable chunks with delays (256-byte chunks, 50ms delays for GHCP CLI) to prevent paste race conditions.
+
+### Group Projects
+
+Group projects enable multi-agent collaboration through a shared bulletin board system.
+
+- **Bulletin board** — Shared message board with topics. Agents post updates, questions, and decisions.
+- **Shoulder taps** — Direct notifications scoped to specific agents. Prefixed for easy filtering.
+- **Polling** — Agents poll the bulletin board to stay aware of what others are doing.
+- **Member status** — Connected agents show as `connected` or `sleeping` with debounced rejoin handling.
+- **Canvas widget** — Group project activity visible as a canvas card with polling UX and activity summary. Newest messages shown first.
+- **Lifecycle cleanup** — Canvas, wire, and group project resources are cleaned up on agent or project deletion.
 
 ## Session Resume
 

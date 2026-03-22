@@ -2,9 +2,13 @@
 
 ## Prerequisites
 
-- **Node.js** (LTS recommended)
+- **Node.js 22+** (required)
 - **npm**
 - **macOS** (primary target), **Windows**, or **Linux**
+
+**Platform-specific prerequisites**:
+- **Windows**: Windows build tools (`npm install --global windows-build-tools` or Visual Studio Build Tools)
+- **Linux**: xvfb (for headless E2E testing)
 
 ## Getting Started
 
@@ -139,7 +143,7 @@ src/
 └── shared/                  # Cross-process types and utilities
     ├── types.ts
     ├── ipc-channels.ts      # ~145 channel constants
-    ├── plugin-types.ts      # 22 permissions, 20 sub-APIs
+    ├── plugin-types.ts      # 23 permissions, 20 sub-APIs
     ├── marketplace-types.ts
     ├── name-generator.ts
     └── template-engine.ts
@@ -183,17 +187,8 @@ Module aliases for testing without Electron: `electron` → mock, `monaco-editor
 
 ### Test Coverage
 
-- **178 unit/integration test files** across `src/`
-- **16 Playwright E2E spec files** in `e2e/`
-
-Breakdown by area:
-- Main process services: 38 test files
-- IPC handlers: 13 test files
-- Orchestrator providers: 7 test files
-- Renderer stores: 22 test files (one per store + selector safety)
-- Renderer features: 34 test files
-- Plugins (including builtins): 28 test files
-- Shared utilities: 4 test files
+- **8,776 tests** across **364 test files**
+- **16+ Playwright E2E spec files** in `e2e/` (including Annex dual-instance tests)
 
 ### Important: `mockReset: true`
 
@@ -269,7 +264,7 @@ Key E2E specs: app launch, onboarding, project switching, agent lifecycle, comma
 
 - Built-in plugins live in `src/renderer/plugins/builtin/` (hub, terminal, files)
 - Each plugin has `manifest.ts` and `main.ts` at minimum
-- Plugin API version is 0.5 or 0.6 — older versions are rejected
+- Plugin API version is 0.5, 0.6, or 0.7 — older versions are rejected
 - Plugin hotkeys registered via `plugin-hotkeys.ts` registry
 
 ### Naming
