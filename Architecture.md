@@ -30,7 +30,7 @@ Clubhouse is an Electron 40 application built with React 19, TypeScript 5.9, and
 │  ┌──────────┐  ┌──────────┐  ┌──────────────────┐  │
 │  │  React   │  │  Zustand  │  │     Plugin       │  │
 │  │   UI     │  │  Stores   │  │     System       │  │
-│  │          │  │  (22)     │  │    (API v0.7)    │  │
+│  │          │  │  (36)     │  │    (API v0.9)    │  │
 │  └──────────┘  └──────────┘  └──────────────────┘  │
 │                                                     │
 │  ┌──────────────────────────────────────────────┐   │
@@ -60,24 +60,24 @@ Key directories:
 
 The renderer is a React 19 application with Zustand 5 for state management:
 
-- **Features** — UI feature modules (agents, settings, terminal, projects, plugins, help, command-palette, popout, onboarding)
-- **Stores** — 22 Zustand stores for agents, projects, orchestrators, UI state, themes, profiles, sounds, etc.
+- **Features** — UI feature modules (agents, settings, terminal, projects, plugins, help, command-palette, popout, onboarding, assistant)
+- **Stores** — 36 Zustand stores for agents, projects, orchestrators, UI state, themes, profiles, sounds, assistant, canvas, etc.
 - **Panels** — Layout components (ExplorerRail, ProjectRail, AccessoryPanel, MainContentView)
-- **Plugins** — Plugin loader, API factory, event bus, hotkey registry, and 3 built-in plugins
+- **Plugins** — Plugin loader, API factory, event bus, hotkey registry, and 3 built-in plugins (Hub, Terminal, Files)
 - **Pop-out windows** — Independent BrowserWindow instances for agent and hub views
 
 Key directories:
 - `index.tsx` — React root
 - `App.tsx` — Top-level component wiring IPC listeners and global state
 - `panels/` — Layout shell
-- `features/` — Domain-specific UI (agents, settings, command-palette, popout, etc.)
+- `features/` — Domain-specific UI (agents, settings, command-palette, popout, assistant, etc.)
 - `stores/` — 22 state containers
 - `plugins/` — Plugin system (loader, API factory, validator, hotkey registry, builtin/)
-- `themes/` — 8 built-in theme definitions (30+ additional via theme pack plugins)
+- `themes/` — 9 built-in theme definitions (35 additional via 7 theme pack plugins)
 
 ### Preload Bridge (`src/preload/`)
 
-The preload script uses Electron's `contextBridge` to expose a safe `window.clubhouse` API to the renderer. This is the only interface between the renderer and main process.
+The preload script uses Electron's `contextBridge` to expose a safe `window.clubhouse` API to the renderer. This is the only interface between the renderer and main process. The API has grown to include assistant, canvas, MCP binding, and group project namespaces.
 
 ```ts
 window.clubhouse = {
@@ -105,14 +105,14 @@ Types, constants, and utilities used by both processes:
 
 - `types.ts` — Core data types (Agent, Project, CompletedQuickAgent, OrchestratorProfile, etc.)
 - `ipc-channels.ts` — All ~145 IPC channel name constants across 12 domains
-- `plugin-types.ts` — Plugin manifest and API type definitions (23 permissions, 20 sub-APIs)
+- `plugin-types.ts` — Plugin manifest and API type definitions (30 permissions, 20+ sub-APIs)
 - `marketplace-types.ts` — Marketplace registry and release types
 - `name-generator.ts` — Agent name and color generation
 - `template-engine.ts` — `{{VAR}}` expansion for system prompts
 
 ## IPC Communication
 
-All IPC channels are defined as constants in `src/shared/ipc-channels.ts` and organized into 12 domains with approximately 145 individual channels:
+All IPC channels are defined as constants in `src/shared/ipc-channels.ts` and organized into 21 domains with 382 individual channels:
 
 | Domain | Channels | Purpose |
 |--------|:--------:|---------|
@@ -129,6 +129,14 @@ All IPC channels are defined as constants in `src/shared/ipc-channels.ts` and or
 | `MARKETPLACE` | 7 | Plugin marketplace — fetch registry, install, updates, custom marketplaces |
 | `PROFILE` | 4 | Orchestrator profiles — settings, save, delete, env keys |
 | `ANNEX` | 5 | Annex companion — settings, status, pin regeneration, events |
+| `ANNEX_CLIENT` | — | Annex satellite client management |
+| `GROUP_PROJECT` | — | Group project operations and bulletin board |
+| `MCP_BINDING` | — | MCP binding/wiring between agents |
+| `ASSISTANT` | — | Clubhouse Assistant lifecycle and tools |
+| `CANVAS_CMD` | — | Canvas command request/response bridge |
+| `CMD_PALETTE` | — | Command palette operations |
+| `PLUGIN_MCP` | — | Plugin MCP tool contribution |
+| `AGENT_QUEUE` | — | Agent queue management |
 
 Channels ending in events (like `pty:data`, `pty:exit`, `agent:hook-event`) use `webContents.send` for push-based communication from main to renderer. All other channels use `ipcRenderer.invoke()` for request/response.
 
@@ -164,6 +172,8 @@ The `src/main/services/` directory contains the core business logic:
 | `log-service.ts` | Structured logging with namespace filtering and retention |
 | `theme-service.ts` | Theme persistence |
 | `transcript-parser.ts` | Extract summary/cost/tools from headless JSONL transcripts |
+| `free-agent-settings.ts` | Free Agent permission mode (auto/skip-all) with per-project overrides |
+| `clubhouse-mcp/` | Clubhouse MCP tools — assistant tools, canvas commands, layout engine |
 
 ## Renderer Stores
 

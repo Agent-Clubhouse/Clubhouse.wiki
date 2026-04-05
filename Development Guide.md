@@ -96,6 +96,7 @@ src/
 │   ├── App.tsx
 │   ├── features/            # Feature modules
 │   │   ├── agents/
+│   │   ├── assistant/       # Clubhouse Assistant (chat UI, agent backend, MCP tools)
 │   │   ├── settings/
 │   │   ├── projects/
 │   │   ├── terminal/
@@ -264,7 +265,7 @@ Key E2E specs: app launch, onboarding, project switching, agent lifecycle, comma
 
 - Built-in plugins live in `src/renderer/plugins/builtin/` (hub, terminal, files)
 - Each plugin has `manifest.ts` and `main.ts` at minimum
-- Plugin API version is 0.5, 0.6, or 0.7 — older versions are rejected
+- Plugin API version is 0.5, 0.6, 0.7, or 0.8 — unsupported versions are rejected. v0.5 and v0.6 are deprecated.
 - Plugin hotkeys registered via `plugin-hotkeys.ts` registry
 
 ### Naming

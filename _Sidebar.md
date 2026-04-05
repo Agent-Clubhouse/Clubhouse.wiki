@@ -14,3 +14,4 @@
 **Features**
 - [[Configuration and Customization]]
 - [[Annex Companion]]
+- [[Clubhouse Assistant]] _(planned)_

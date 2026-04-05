@@ -13,9 +13,10 @@ interface PluginManifest {
   version: string;
   description?: string;
   author?: string;
-  engine: { api: number };                 // Supported: 0.5, 0.6, 0.7
+  engine: { api: number };                 // Supported: 0.5, 0.6, 0.7, 0.8, 0.9
   scope: 'project' | 'app' | 'dual';
-  kind?: PluginKind;                       // 'plugin' (default) or 'pack'
+  kind?: PluginKind;                       // 'plugin' (default), 'pack', or 'workspace' (v0.9 preview)
+  requiresMcp?: boolean;                   // Hide from canvas/settings when MCP unavailable
   main?: string;                           // Path to main module (default: main.js). Not required for 'pack' kind.
   permissions?: PluginPermission[];
   contributes?: PluginContributes;
@@ -31,6 +32,7 @@ Plugins have a `kind` field (API v0.7):
 
 - **`plugin`** (default) — Standard plugin with a main JavaScript module, activate/deactivate lifecycle, and UI components.
 - **`pack`** — Headless, manifest-only plugin with no JavaScript. Used for plugins that only contribute static assets like color themes. No `main` module, no build step, no tests needed.
+- **`workspace`** (API v0.9 preview) — Requires app scope. Scaffolding for companion agent plugins. Not usable in v0.39 (requires `companion` permission from v0.9 which is not yet in supported versions).
 
 ### Scope
 
@@ -46,12 +48,21 @@ interface PluginContributes {
     label: string;
     icon?: string;                              // SVG string
     layout?: 'sidebar-content' | 'full';        // default: 'sidebar-content'
+    title?: string;                             // Custom window title (API v0.8)
   };
   railItem?: {
     label: string;
     icon?: string;
     position?: 'top' | 'bottom';
+    title?: string;                             // Custom rail button title (API v0.8)
   };
+  canvasWidgets?: Array<{                       // API v0.8 — requires 'canvas' permission
+    id: string;
+    label: string;
+    icon?: string;
+    defaultSize?: { width: number; height: number };
+    metadataKeys?: string[];
+  }>;
   commands?: PluginCommandDeclaration[];
   settings?: PluginSettingDeclaration[];
   storage?: { scope: 'project' | 'project-local' | 'global' };
@@ -162,8 +173,15 @@ Plugins must declare which API namespaces they need. The permission system is en
 | `agent-config.mcp` | Inject MCP server configurations (elevated) |
 | `sounds` | Register and manage custom notification sound packs |
 | `theme` | Read current theme and subscribe to theme changes |
+| `workspace` | Workspace API access (API v0.8) |
+| `workspace.watch` | Watch workspace files (API v0.8) |
+| `workspace.cross-plugin` | Cross-plugin workspace access (API v0.8) |
+| `workspace.shared` | Shared workspace (API v0.8) |
+| `workspace.cross-project` | Cross-project workspace (API v0.8) |
+| `canvas` | Canvas widget contribution (API v0.8) |
+| `annex` | Annex/remote feature access (API v0.8) |
 
-**Permission hierarchy**: Sub-permissions require their base permission. `agent-config.cross-project`, `agent-config.permissions`, and `agent-config.mcp` all require `agent-config`. `agents.free-agent-mode` requires `agents`. `files.external` requires `externalRoots` entries. `files.watch` requires `files`. `process` requires `allowedCommands` entries (no path separators allowed).
+**Permission hierarchy**: Sub-permissions require their base permission. `agent-config.cross-project`, `agent-config.permissions`, and `agent-config.mcp` all require `agent-config`. `agents.free-agent-mode` requires `agents`. `files.external` requires `externalRoots` entries. `files.watch` requires `files`. `process` requires `allowedCommands` entries (no path separators allowed). `canvas` and `annex` require API >= 0.8. Workspace permissions have a hierarchy similar to agent-config.
 
 ## Plugin API
 
@@ -191,6 +209,9 @@ interface PluginAPI {
   agentConfig: AgentConfigAPI;  // permission: agent-config
   sounds: SoundsAPI;            // permission: sounds
   theme: ThemeAPI;              // permission: theme
+  workspace: WorkspaceAPI;      // permission: workspace (API v0.8)
+  canvas: CanvasAPI;            // permission: canvas (API v0.8)
+  window: WindowAPI;            // always available (API v0.8)
   context: PluginContextInfo;   // always available
 }
 ```
@@ -348,6 +369,33 @@ interface ThemeInfo {
 }
 ```
 
+### Canvas API (v0.8)
+
+```ts
+interface CanvasAPI {
+  registerWidgetType(descriptor: CanvasWidgetDescriptor): Disposable;
+}
+
+interface CanvasWidgetDescriptor {
+  id: string;     // Must match manifest canvasWidgets[].id
+  component: any; // React component
+  label?: string;
+  icon?: string;
+}
+```
+
+Plugins can contribute custom canvas widgets by declaring them in the manifest (`contributes.canvasWidgets`) and registering the component via the Canvas API.
+
+### Window API (v0.8)
+
+```ts
+interface WindowAPI {
+  setTitle(title: string): void;
+  resetTitle(): void;
+  getTitle(): string;
+}
+```
+
 ### Hub API
 
 ```ts
@@ -406,7 +454,7 @@ interface PluginModule {
 2. **Built-in registration** — Built-in plugins (Hub, Terminal, Files) are registered and auto-enabled.
 3. **External plugin toggle** — Users can enable/disable community plugin loading globally.
 4. **Discovery** — Community plugins discovered by scanning `~/.clubhouse/plugins/` for `manifest.json` files. Marketplace-installed plugins are identified by a `.marketplace` marker file.
-5. **Validation** — Manifests validated against `SUPPORTED_API_VERSIONS` (0.5, 0.6, 0.7). Invalid manifests marked `incompatible`.
+5. **Validation** — Manifests validated against `SUPPORTED_API_VERSIONS` (0.5, 0.6, 0.7, 0.8, 0.9). Invalid manifests marked `incompatible`. Note: v0.5 and v0.6 are deprecated and planned for removal in a future release.
 6. **Registration** — Valid plugins added to the plugin store with status `registered`.
 7. **Enabling** — Users enable plugins via Settings → Plugins.
 8. **Activation** — When a plugin's tab or rail item is first rendered, `activate()` is called. For `pack` kind plugins, no activation occurs (manifest-only).
@@ -453,21 +501,36 @@ interface MarketplaceRelease {
 
 ### Published Plugins
 
-The official registry contains 7 published plugins:
+The official registry contains 15 published plugins — 8 regular plugins and 7 theme packs:
+
+**Regular Plugins:**
 
 | Plugin | Version | Scope | Description |
 |--------|---------|-------|-------------|
-| **Bug Report** | 1.0.0 | app | File bug reports and feature requests as GitHub issues |
-| **Automations** | 1.2.1 | project | Cron-scheduled agent tasks with Run Now, missed-run policies, orchestrator selection |
-| **GitHub Issue Tracker** | 1.1.0 | project | Full issue management |
-| **KanBoss** | 1.1.0 | project | Kanban boards with AI automation |
-| **Azure DevOps Work Items** | 1.1.0 | project | ADO work item management |
-| **Wiki** | 1.2.1 | project | Markdown wiki browser/editor |
-| **Pomodoro** | 1.1.0 | project | Visual timer with session tracking |
+| **Bug Report** | 1.1.0 | app | File bug reports and feature requests as GitHub issues |
+| **Automations** | 2.0.0 | project | Cron-scheduled agent tasks with durable agent mode, upgraded to API v0.8 |
+| **GitHub Issue Tracker** | 1.2.0 | project | Full issue management |
+| **KanBoss** | 1.2.0 | project | Kanban boards with AI automation, O(1) card label lookup, board config fixes |
+| **Azure DevOps Work Items** | 1.2.0 | project | ADO work item management |
+| **Wiki** | 1.3.0 | project | Markdown wiki browser/editor |
+| **Pomodoro** | 1.2.0 | project | Visual timer with session tracking |
+| **Daily Admin** | 0.1.0 | project | Daily administrative task management |
 
 **Featured plugins**: KanBoss, Automations, Bug Report.
 
-Additionally, 6 theme pack plugins (30 themes total) exist in the Workshop repo but are not yet published to the registry.
+**Theme Pack Plugins** (7 packs, 35 themes total — 5 per pack):
+
+| Pack | Themes |
+|------|--------|
+| **Spring Themes** | Cherry Blossoms, Meadows, Wisteria, Daffodils, Moonlit Garden |
+| **Summer Themes** | Sunset Beach, Ocean Breeze, Tropical, Golden Hour, Midnight Swim |
+| **Fall Themes** | Maple, Harvest, Pumpkin Spice, Amber Forest, Twilight Ember |
+| **Winter Themes** | Frost, Evergreen, Northern Lights, Snowfall, Polar Night |
+| **Ocean Themes** | Coral Reef, Tide Pool, Pacific, Deep Sea, Abyssal |
+| **Neon Themes** | Cyberpunk, Synthwave, Neon Tokyo, Electric, Vaporwave |
+| **Tech Modern** | Redmond, Mountain View, Cupertino, AI Lab, Seattle |
+
+All theme packs target API v0.7 and use the `pack` kind.
 
 ### Installation Flow
 
@@ -515,6 +578,16 @@ Previous built-in plugins (Automations, Issues, Wiki) have been migrated to the 
 2. **Update sound pack `sounds` keys** — Must be valid `SoundEvent` values (`agent-done`, `error`, `permission`, `permission-granted`, `permission-denied`, `agent-wake`, `agent-sleep`, `agent-focus`, `notification`). Arbitrary string keys are no longer accepted.
 3. **Handle `'creating'` agent status** — `AgentInfo.status` now includes `'creating'` in addition to existing values.
 4. **New opt-in features** — `files.watch`, `contributes.themes`, `contributes.agentConfig`, `contributes.globalDialog`, and `DialogPanel` export are all optional.
+
+## Migration: API v0.7 → v0.8
+
+1. **New permissions** — 7 new permissions (`workspace`, `workspace.watch`, `workspace.cross-plugin`, `workspace.shared`, `workspace.cross-project`, `canvas`, `annex`). Add to your manifest if needed.
+2. **Canvas widget contribution** — Plugins can now contribute canvas widgets via `contributes.canvasWidgets` (requires `canvas` permission) and register components via `api.canvas.registerWidgetType()`.
+3. **Window API** — `api.window` is always available for setting/getting window title. Use `contributes.tab.title` / `contributes.railItem.title` for declarative window titles.
+4. **`requiresMcp` manifest field** — Optional boolean. Plugins declaring `requiresMcp: true` are hidden from canvas context menu and Settings → Plugins when MCP is unavailable.
+5. **Workspace API** — `api.workspace` provides workspace file access (requires `workspace` permission).
+6. **Session transcripts** — Available for reading agent session data.
+7. **Annex permission** — `annex` permission grants access to remote/annex features.
 
 ## Security
 

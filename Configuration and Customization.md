@@ -4,7 +4,7 @@ Clubhouse provides extensive customization across themes, keyboard shortcuts, so
 
 ## Themes
 
-Clubhouse ships with 8 built-in themes, plus 30 additional themes available via 6 theme pack plugins in the marketplace:
+Clubhouse ships with 9 built-in themes, plus 35 additional themes available via 7 theme pack plugins in the marketplace (43 themes total):
 
 ### Built-in Themes
 
@@ -18,16 +18,18 @@ Clubhouse ships with 8 built-in themes, plus 30 additional themes available via 
 | Gruvbox Dark | Dark | Warm retro with earthy tones. |
 | Solarized Dark | Dark | Precision-engineered classic. |
 | Terminal | Dark | Green-on-black hacker aesthetic. Forces monospace fonts. |
+| Cyberpunk | Dark | Neon-accented with high-contrast elements. |
 
 ### Theme Pack Plugins
 
-Six theme packs provide 30 additional themes (5 each). These use the Plugin API v0.7 `pack` kind — manifest-only plugins with no JavaScript:
+Seven theme packs provide 35 additional themes (5 each). These use the Plugin API v0.7 `pack` kind — manifest-only plugins with no JavaScript:
 
 | Pack | Themes | Highlights |
 |---|---|---|
-| **Spring Themes** | Cherry Blossom, Spring Meadow, Wisteria, Daffodil, Moonlit Garden | Soft pastels, serif fonts, gradient backgrounds |
+| **Spring Themes** | Cherry Blossoms, Meadows, Wisteria, Daffodils, Moonlit Garden | Soft pastels, serif fonts, gradient backgrounds |
 | **Summer Themes** | Sunset Beach, Ocean Breeze, Tropical, Golden Hour, Midnight Swim | Warm corals, cool teals, playful fonts |
 | **Fall Themes** | Maple, Harvest, Pumpkin Spice, Amber Forest, Twilight Ember | Rich reds, earthy browns, classic serifs |
+| **Winter Themes** | Frost, Evergreen, Northern Lights, Snowfall, Polar Night | Icy blues, deep greens, aurora accents |
 | **Ocean Themes** | Coral Reef, Tide Pool, Pacific, Deep Sea, Abyssal | Coastal tones, bioluminescent accents |
 | **Neon Themes** | Cyberpunk, Synthwave, Neon Tokyo, Electric, Vaporwave | Hot pinks, electric cyans, monospace fonts |
 | **Tech Modern** | Redmond, Mountain View, Cupertino, AI Lab, Seattle | Platform-inspired designs (Windows, Google, Apple) |
@@ -37,13 +39,16 @@ Theme packs leverage v0.7 features: `ThemeFonts` for custom font families, `Them
 ### Theme Structure
 
 Each theme defines three color groups:
-- **UI colors** (15 tokens) — base, mantle, crust, text, subtext0, subtext1, surface0, surface1, surface2, accent, link, warning, error, info, success
+- **UI colors** (17 tokens) — base, mantle, crust, text, subtext0, subtext1, surface0, surface1, surface2, accent, accent2, overlay, link, warning, error, info, success
 - **Syntax highlighting** (16 tokens) — keyword, string, number, comment, function, type, variable, etc.
 - **Terminal colors** (22 tokens) — Full xterm-256 palette (8 standard + 8 bright + background/foreground/cursor/selection/selectionForeground/cursorAccent)
 
-Optional additions (v0.7):
+Optional additions (v0.7+):
 - **Fonts** — `ui` and `mono` font family overrides
-- **Gradients** — `background`, `surface`, and `accent` CSS gradient decorations (gated behind `themeGradients` experimental flag)
+- **Gradients** — `background`, `surface`, and `accent` CSS gradient decorations
+- **Shadow variables** (v0.39) — `--shadow-depth`, `--shadow-elevation`, `--grid-dot-color` CSS variables for theme-aware canvas shadows. Dark themes use higher opacity (0.5/0.6); light themes use lower (0.1/0.08).
+
+Note: `accent2` and `overlay` were added in v0.39 to all built-in themes. Plugin theme authors should include these tokens for full compatibility.
 
 Themes are applied as CSS custom properties. All toggles use `rgb(var(--ctp-accent))` to respect the active theme's accent color. On Windows, the native title bar overlay is updated to match. Theme choice is persisted and cached to `localStorage` for flash-free startup.
 
@@ -80,6 +85,7 @@ Recently used commands get a score boost and appear in a "Recently Used" group w
 | General | Toggle Settings | `Cmd+,` |
 | General | Toggle Help | `Cmd+Shift+/` |
 | Navigation | Go to Home | `Cmd+Shift+H` |
+| Navigation | Open Assistant | `Cmd+Shift+.` |
 | Panels | Toggle Sidebar | `Cmd+B` |
 | Panels | Toggle Accessory Panel | `Cmd+Shift+B` |
 | Agents | New Quick Agent | `Cmd+Shift+N` |
@@ -155,18 +161,19 @@ The settings UI is organized into the following sections:
 
 **App-level:**
 - Display & UI
-- Orchestrators & Agents (includes Session Name on Quit, relocated from Display & UI)
+- Orchestrators & Agents (includes Session Name on Quit, Free Agent Permission Mode)
 - Notifications & Alerts (consolidated: notifications + badges + sounds)
 - Keyboard Shortcuts
-- Annex (renamed from "Annex Server"; includes Annex Control with satellite toggle)
+- Annex (stable as of v0.39; includes Annex Control with satellite toggle)
 - Plugins
-- MCP (behind `mcp` experimental flag)
+- MCP (stable as of v0.39)
 - Experimental
 
 **Project-level:**
 - Badges and sound overrides
+- Free Agent Permission Mode override (Global Default / Auto / Skip All)
 
-Note: The "Getting Started" page has been removed (GitHub issue #1046 tracks a replacement help system).
+Note: The "Getting Started" page has been replaced by the Clubhouse Assistant (`Meta+Shift+.`), a built-in interactive help agent with 38 MCP tools and 9 persona templates.
 
 ## Orchestrator Profiles
 

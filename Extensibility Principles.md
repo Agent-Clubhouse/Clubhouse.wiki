@@ -70,13 +70,13 @@ Defaulting to the outermost viable layer keeps the blast radius small, keeps opt
 
 ### In practice
 
-The [[Plugin System]] provides 23 permissions and 20 sub-APIs — enough surface area that most features can be built as community plugins without any core changes. The [[Orchestrator System]] is pluggable so new CLI backends can be added without modifying the host. [[Configuration and Customization]] features like themes, sound packs, and keyboard shortcuts are all user-controllable.
+The [[Plugin System]] provides 30 permissions and 20+ sub-APIs — enough surface area that most features can be built as community plugins without any core changes. The [[Orchestrator System]] is pluggable so new CLI backends can be added without modifying the host. [[Configuration and Customization]] features like themes, sound packs, and keyboard shortcuts are all user-controllable.
 
 ## Principle 5: Explicit Support, No Silent Regression
 
 Be explicit about which API versions we support. Fully support the ones we claim. Never quietly break them.
 
-- **Declare support explicitly.** The set of supported API versions is a source-of-truth list in code (`SUPPORTED_API_VERSIONS = [0.5, 0.6, 0.7]`), not something implied by which tests happen to pass. If a version is in the list, we support it. If it's not, we don't.
+- **Declare support explicitly.** The set of supported API versions is a source-of-truth list in code (`SUPPORTED_API_VERSIONS = [0.5, 0.6, 0.7, 0.8, 0.9]`), not something implied by which tests happen to pass. If a version is in the list, we support it. If it's not, we don't. (Note: v0.5 and v0.6 are deprecated and planned for removal in a future release.)
 - **Supported means fully working.** Every method, type, and behavior documented for a supported version must work correctly. No stubs, no silent no-ops, no "mostly works." If we say we support v0.6, a v0.6 plugin runs exactly as v0.6 promises.
 - **Tests prove the commitment.** Each supported version has tests covering its full surface. A failing test for a supported version is a release blocker. If you need to change an existing test to make your code work, you are making a breaking change — rev the version instead.
 - **Reject what we don't support.** A plugin targeting an unsupported version is rejected at load time with a clear message. We don't load it and hope for the best.

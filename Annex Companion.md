@@ -1,13 +1,15 @@
 # Annex Companion
 
-The Annex is a LAN-accessible HTTP+WebSocket server that allows companion devices and remote desktops to monitor and control agents remotely. It enables use cases like approving agent permission requests from your phone, monitoring agent activity from another machine, and full interactive canvas control across the network.
+The Annex is a LAN-accessible HTTP+WebSocket server that allows companion devices and remote desktops to monitor and control agents remotely. It enables use cases like approving agent permission requests from your phone, monitoring agent activity from another machine, full interactive canvas control across the network, and group project collaboration from satellite instances.
+
+> **Note**: As of v0.39, Annex V2 is a stable feature (promoted from experimental in #1151). Clubhouse MCP is also stable (#1287).
 
 ## Overview
 
 - **Server**: Node.js HTTP server + WebSocket server on `0.0.0.0` (random port)
 - **Discovery**: Bonjour/mDNS published as `clubhouse-annex` for LAN auto-discovery
 - **Authentication**: PIN-based pairing with bearer token
-- **Default state**: Disabled (opt-in via Settings → Annex)
+- **Default state**: Disabled (opt-in via Settings → Annex). No longer requires experimental flag as of v0.39.
 - **Capabilities**: Agent monitoring, permission approval, canvas remote control, terminal I/O, file viewing, git operations
 
 ## Authentication
@@ -94,6 +96,53 @@ GET /api/v1/icons/agent/:agentId   → image/png
 GET /api/v1/icons/project/:projectId → image/png
 ```
 
+### Group Projects (v0.39)
+
+Eight REST endpoints provide full group project access over Annex:
+
+```
+GET /api/v1/group-projects
+→ [{ id, name, description, members }]
+```
+
+```
+GET /api/v1/group-projects/:id
+→ { id, name, description, instructions, members }
+```
+
+```
+GET /api/v1/group-projects/:id/bulletin
+→ [{ topic, messageCount, newMessageCount, latestTimestamp }]
+```
+
+```
+GET /api/v1/group-projects/:id/bulletin/:topic
+→ [{ id, sender, topic, body, timestamp }]
+```
+
+```
+POST /api/v1/group-projects/:id/bulletin
+Body: { topic, body }
+→ { posted: true, messageId, timestamp }
+```
+
+```
+GET /api/v1/group-projects/:id/members
+→ [{ agentId, agentName, status }]
+```
+
+```
+POST /api/v1/group-projects/:id/shoulder-tap
+Body: { targetAgentId, body }
+→ 200
+```
+
+```
+POST /api/v1/agents/:agentId/message
+Body: { message }
+→ 200
+```
+
 ## WebSocket Events
 
 Connect to `ws://<host>:<port>/ws?token=<bearerToken>`.
@@ -111,6 +160,10 @@ On connect, the server sends a `snapshot` message containing the full current st
   "theme": { "colors": {...}, "terminal": {...} },
   "orchestrators": [...],
   "pendingPermissions": [...],
+  "groupProjects": [...],
+  "bulletinDigests": [...],
+  "groupProjectMembers": [...],
+  "canvasWires": [...],
   "lastSeq": 42
 }
 ```
@@ -131,6 +184,9 @@ After the snapshot, events are streamed as they occur:
 | `permission:response` | `{ agentId, decision }` | Permission resolved |
 | `theme:changed` | `{ colors, terminal }` | Theme updated |
 | `canvas:mutation` | `{ projectId, mutation }` | Canvas view changed (V2) |
+| `group-project:changed` | `{ groupProject }` | Group project state updated |
+| `group-project:list` | `{ groupProjects }` | Group project list changed |
+| `bulletin:message` | `{ groupProjectId, message }` | New bulletin board message |
 
 ### Event Replay
 
@@ -160,21 +216,37 @@ All canvas widgets have been updated for remote context. Some work natively over
 | **File Viewer** | Read-only | Uses annex file tree/read proxy; read-only for remote files |
 | **Git** | Full | Works natively via existing `remote-git.ts` |
 | **Browser** | Unavailable | Shows "unavailable over Annex" placeholder (webviews can't be streamed) |
-| **Group Project** | Unavailable | Shows "unavailable over Annex" placeholder (bulletin board not yet proxied) |
+| **Group Project** | Full | Bulletin board, members, and shoulder taps all proxied via REST + WebSocket |
 
 ### Remote Context Detection
 
 Widgets use the `useRemoteProject` hook to detect when they are running in a remote (Annex) context and adapt their behavior accordingly. The `AnnexUnsupportedPlaceholder` component provides a consistent "unavailable over Annex" UI for unsupported widgets.
 
+### SatelliteDashboard
+
+When viewing a satellite connection, the Home view renders a `SatelliteDashboard` instead of the local Dashboard. This replaces the previous broken Home-over-Annex path that depended on Canvas plugin availability.
+
+The SatelliteDashboard shows:
+- Connection status
+- Stats overview (projects, running/sleeping agent counts)
+- Project cards with agent rows
+- Empty state when the satellite has no projects
+
 ### Disconnected Overlay
 
-Remote projects display a disconnected overlay when the satellite goes offline, giving clear visual feedback that the connection has been lost.
+Remote projects display a disconnected overlay when the satellite goes offline, giving clear visual feedback that the connection has been lost. A paused overlay covers the full canvas when the connection is interrupted.
+
+### Heartbeat
+
+The server sends periodic heartbeat messages to detect dead controller connections. If a controller fails to respond, the connection is cleaned up server-side.
 
 ### Other V2 Improvements
 
 - **Image paste** — Reliable image paste over annex connections, with a remote drop banner
 - **Canvas sync** — `projectId` passed through canvas mutations for remote sync
 - **Reorder sync** — Annex reorder operations sync correctly with wake handler hardening
+- **Terminal colors** — Theme terminal colors broadcast to satellite for accurate rendering
+- **Wire persistence** — Canvas wires included in snapshot and re-rendered after wake
 
 ## Permission Approval Flow
 
@@ -194,7 +266,7 @@ One of the Annex's key features is remote permission approval:
 
 ## Settings
 
-Annex settings are managed in Settings → Annex (previously "Annex Server"):
+Annex settings are managed in Settings → Annex. As of v0.39, Annex is a stable feature and no longer requires an experimental flag.
 
 ```ts
 interface AnnexSettings {

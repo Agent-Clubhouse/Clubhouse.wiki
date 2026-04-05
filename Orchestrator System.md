@@ -167,7 +167,8 @@ The primary and most full-featured provider.
 
 **Spawn flags**:
 - Resume: `--resume <sessionId>` for specific, `--continue` for most recent
-- Free agent mode: `--dangerously-skip-permissions`
+- Free agent mode (auto): `--permission-mode auto`
+- Free agent mode (skip-all): `--dangerously-skip-permissions`
 - Model: `--model <model>`
 - Allowed tools: `--allowedTools <tool>` (repeated)
 - System prompt: `--append-system-prompt <prompt>`
@@ -333,6 +334,15 @@ At minimum, implement:
 - `getExitCommand()` — text to send for graceful exit (e.g., `/exit\r`)
 - `conventions` — file paths for the CLI's config/instructions
 - `getProfileEnvKeys()` — env vars for profile-based config isolation
+
+## Auto-Detection
+
+On first launch (fresh install), Clubhouse probes all registered CLI providers and enables only those found on PATH. This prevents users with partial CLI installations from spawning broken agents for missing CLIs.
+
+- **One-time operation**: An `autoDetected` flag in orchestrator settings ensures detection runs only once
+- **Existing users unaffected**: Existing settings files are preserved
+- **Fallback**: If no CLIs are detected at all, falls back to `['claude-code']`
+- **Implementation**: `autoDetectDefaults()` in `src/main/services/orchestrator-settings.ts` calls `checkAvailability()` on each provider
 
 ## Orchestrator Settings
 

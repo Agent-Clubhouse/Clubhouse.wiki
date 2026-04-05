@@ -22,6 +22,7 @@ interface DurableAgentConfig {
   model?: string;
   orchestrator?: OrchestratorId;
   freeAgentMode?: boolean;
+  structuredMode?: boolean;         // Use structured mode instead of PTY
   clubhouseModeOverride?: boolean;  // Opt out of Clubhouse Mode materialization
   lastSessionId?: string;           // For session resume
   quickAgentDefaults?: QuickAgentDefaults;
@@ -177,14 +178,30 @@ Project-specific overrides take precedence over the global setting.
 
 ## Free Agent Mode
 
-Free Agent Mode bypasses all permission prompts by passing `--dangerously-skip-permissions` (or equivalent) to the CLI.
+Free Agent Mode provides autonomous agent execution with two permission modes:
 
-**Resolution chain**:
+```ts
+type FreeAgentPermissionMode = 'auto' | 'skip-all';
+```
+
+- **Auto** (default) — Uses Claude Code's `--permission-mode auto`, which runs a background safety classifier to evaluate tool calls. Safer than skipping all permissions.
+- **Skip All** — Uses `--dangerously-skip-permissions` (or equivalent), bypassing all permission checks. Legacy behavior, available as an opt-in.
+
+**Settings**: Free Agent permission mode is configurable at the app level and per-project via Settings → Orchestrators & Agents. Project-level overrides (Global Default / Auto / Skip All) take precedence.
+
+```ts
+interface FreeAgentSettings {
+  permissionMode: FreeAgentPermissionMode;  // App-level default
+  projectOverrides?: Record<string, FreeAgentPermissionMode>;
+}
+```
+
+**Resolution chain** (for whether Free Agent Mode is enabled):
 1. Per-agent: `DurableAgentConfig.freeAgentMode`
 2. Per-project defaults: `ProjectAgentDefaults.freeAgentMode`
 3. Per-quick-agent defaults: `QuickAgentDefaults.freeAgentMode`
 
-Headless agents always skip permissions regardless of this setting.
+Headless and structured mode agents also use the configured permission mode (defaulting to auto) rather than unconditionally skipping permissions.
 
 ## Spawn Modes
 
@@ -224,6 +241,21 @@ Quick agents can optionally run in headless mode, which skips the terminal and p
 
 **Benefits**: Lower resource usage, structured output with cost tracking, full transcript, faster startup.
 **Tradeoffs**: No interactive terminal, no permission prompts, only for quick agents.
+
+### Structured Mode
+
+Durable agents can optionally use structured mode instead of PTY for programmatic interaction. Set `structuredMode: true` on the agent config or check "Use Structured Mode" in the Add Agent dialog / agent settings.
+
+**How it works**:
+1. Instead of spawning a PTY, the agent is started via `startStructured()` / `sendStructuredMessage()` / `onStructuredEvent()`
+2. Events like `text_delta` are streamed as live-updating messages; `tool_start` / `tool_end` appear as action cards
+3. The Clubhouse Assistant uses this mode internally for its agent backend
+
+**Orchestrator support**:
+- **Claude Code** — `StreamJsonAdapter` is single-turn only; `sendMessage()` is a no-op after the first turn
+- **Copilot CLI** — `AcpAdapter` supports full multi-turn structured interaction
+- **Codex CLI** — `CodexAppServerAdapter` supports full multi-turn structured interaction
+- **OpenCode** — No structured mode support
 
 ## Hook Events
 
