@@ -350,6 +350,39 @@ interface AgentConfigAPI {
 
 `AgentConfigTargetOptions` accepts an optional `projectId` — using it requires `agent-config.cross-project`, which also requires the plugin to be enabled in both projects.
 
+### Launch Wrapper — MCP Catalog (agent-config.mcp)
+
+Plugins can contribute entries to the **MCP catalog** — a user-facing list of MCP servers that can be attached to agents. This extends `injectMcpServers()` with per-MCP configurable parameters so users can customize each server without editing raw JSON.
+
+**Catalog entry structure** (declared in `contributes.agentConfig.mcpServers`):
+
+```ts
+interface McpCatalogEntry {
+  // Standard MCP server definition fields
+  command: string;
+  args?: string[];
+  env?: Record<string, string>;
+  // Per-MCP configurable parameters (API v0.8)
+  configArgs?: McpCatalogArg[];
+}
+
+interface McpCatalogArg {
+  key: string;
+  type: 'string' | 'boolean';
+  label: string;
+  description?: string;
+  default?: string | boolean;
+}
+```
+
+**User experience**:
+- **Agent Settings**: Each MCP with `configArgs` shows an expandable `McpConfigRow` — text inputs for `string` args, toggle chips for `boolean` args. Per-agent overrides are stored in `DurableAgentConfig.mcpConfigs`.
+- **Project Settings**: Default checkboxes for enabling MCP servers project-wide.
+- **Catalog diff**: Clubhouse tracks new/changed/removed MCP entries across plugin updates, surfacing a diff badge so users can review changes before applying.
+- **Pre-flight validation**: Binary availability on PATH and orchestrator compatibility are checked before agent spawn.
+
+**Plugin deactivation**: Call `removeWrapperPreset()` in `deactivate()` to cleanly remove your catalog entries when the plugin is disabled.
+
 ### Theme API
 
 ```ts
