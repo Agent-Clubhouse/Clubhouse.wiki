@@ -138,7 +138,7 @@ When spawning an agent, the orchestrator is resolved with cascading priority:
 | Capability | Claude Code | Codex CLI | Copilot CLI | OpenCode |
 |---|:---:|:---:|:---:|:---:|
 | Headless | yes | yes | yes | yes |
-| Structured output | yes | — | — | — |
+| Structured output | yes | — | yes | — |
 | Hooks | yes | — | yes | — |
 | Session resume | yes | yes | yes | yes |
 | Permissions | yes | yes | yes | — |

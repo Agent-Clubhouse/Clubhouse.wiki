@@ -285,7 +285,7 @@ Durable agents can optionally use structured mode instead of PTY for programmati
 3. The Clubhouse Assistant uses this mode internally for its agent backend
 
 **Orchestrator support**:
-- **Claude Code** — `StreamJsonAdapter` is single-turn only; `sendMessage()` is a no-op after the first turn
+- **Claude Code** — `StreamJsonAdapter` is single-turn only; `sendMessage()` throws after the first turn (`sendMessage is not supported in stream-json single-turn mode`)
 - **Copilot CLI** — `AcpAdapter` supports full multi-turn structured interaction
 - **Codex CLI** — `CodexAppServerAdapter` supports full multi-turn structured interaction
 - **OpenCode** — No structured mode support
