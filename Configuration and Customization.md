@@ -173,7 +173,7 @@ The settings UI is organized into the following sections:
 - Badges and sound overrides
 - Free Agent Permission Mode override (Global Default / Auto / Skip All)
 
-Note: The "Getting Started" page has been replaced by the Clubhouse Assistant (`Cmd+Shift+.`), a built-in interactive help agent with 38 MCP tools and 9 persona templates.
+Note: The "Getting Started" page has been replaced by the Clubhouse Assistant (`Cmd+Shift+.`), a built-in interactive help agent with 38 MCP tools and 10 persona templates.
 
 ## Orchestrator Profiles
 
@@ -192,8 +192,10 @@ Clubhouse Mode centralizes agent configuration at the project level and material
 **Quick summary**:
 - Toggle globally or per-project in Settings
 - Maintains project-level defaults: instructions, permissions, MCP config, skills, agent templates
-- On agent wake, defaults are written into the worktree with `{{VAR}}` expansion
+- On agent wake, defaults are written into the worktree with `{{VAR}}` expansion; `@@Wildcard` substitution then resolves live values (agent name, branch, commands, mission, persona) — see [[Agent Lifecycle#@@Wildcard System]]
 - 7 default skills created on first enable: mission, create-pr, go-standby, build, test, lint, validate-changes
+- 10 built-in persona templates; project (`{project}/.clubhouse/personas/`) and user-global (`~/.clubhouse/personas/`) personas take precedence over built-ins
+- `clubhouse-mode.md` self-edit guide written to `{project}/.clubhouse/clubhouse-mode.md` on first enable and refreshed on every wake/project open — do not edit manually
 - Per-agent opt-out via `clubhouseModeOverride`
 - Config diff service tracks divergence between agents and project defaults
 
@@ -225,6 +227,7 @@ Clubhouse Mode centralizes agent configuration at the project level and material
 | Agent templates | `~/.clubhouse/agents/` |
 | Project icons | `~/.clubhouse/project-icons/` |
 | Agent icons | `~/.clubhouse/agent-icons/` |
+| Personas (user-global) | `~/.clubhouse/personas/` |
 | Sound packs | `~/.clubhouse/sounds/` |
 | Startup marker | `~/.clubhouse/startup-marker.json` |
 | Custom marketplaces | `~/.clubhouse/plugin-data/_system/kv/custom-marketplaces.json` |
@@ -238,6 +241,9 @@ Clubhouse Mode centralizes agent configuration at the project level and material
 | Agent worktrees | `{project}/.clubhouse/agents/{agentName}/` |
 | Plugin data (committed) | `{project}/.clubhouse/plugin-data/{pluginId}/` |
 | Plugin data (local) | `{project}/.clubhouse/plugin-data-local/{pluginId}/` |
+| Personas (project) | `{project}/.clubhouse/personas/` |
+| Missions | `{project}/.clubhouse/missions/` |
+| Clubhouse Mode guide | `{project}/.clubhouse/clubhouse-mode.md` |
 | Local project data | `{project}/.clubhouse/.local/` |
 
 ### Renderer-Side Persistence (localStorage)

@@ -24,7 +24,7 @@ See [[Extensibility Principles]] for the full framework.
 
 - **Multi-agent workspace** — Run durable and quick agents concurrently in a split-pane Hub
 - **Canvas** — Freeform agent layout with ELK autolayout (hierarchical, force, radial), blueprints for export/import, sticky notes, git-diff viewer, terminal widgets, and file viewers
-- **Clubhouse Assistant** — Built-in interactive help agent with 38 MCP tools, three execution modes (interactive, structured, headless), 9 persona templates, agent gallery, and marketplace integration
+- **Clubhouse Assistant** — Built-in interactive help agent with 38 MCP tools, three execution modes (interactive, structured, headless), 10 persona templates, agent gallery, and marketplace integration
 - **Four orchestrator backends** — Claude Code, GitHub Copilot CLI, Codex CLI, OpenCode — with auto-detection on first run
 - **Orchestrator profiles** — Separate Work/Personal configurations with env var isolation
 - **Agent model selector** — Choose models with 1M context variants and custom model input

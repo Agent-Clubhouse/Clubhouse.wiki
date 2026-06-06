@@ -26,6 +26,13 @@ interface DurableAgentConfig {
   clubhouseModeOverride?: boolean;  // Opt out of Clubhouse Mode materialization
   lastSessionId?: string;           // For session resume
   quickAgentDefaults?: QuickAgentDefaults;
+  mission?: string;                 // Active mission name (references .clubhouse/missions/<id>.md)
+  buildCommand?: string;            // Per-agent build command override
+  testCommand?: string;             // Per-agent test command override
+  lintCommand?: string;             // Per-agent lint command override
+  sourceControlProvider?: 'github' | 'azure-devops';
+  mcpIds?: string[];                // Active MCP server IDs from the launch wrapper catalog
+  mcpConfigs?: Record<string, McpConfig>; // Per-MCP configuration parameters
 }
 ```
 
@@ -33,7 +40,9 @@ interface DurableAgentConfig {
 1. **Create** — Config written to `agents.json`. Git branch `<name>/standby` created from HEAD. Git worktree created at `.clubhouse/agents/<name>`.
 2. **Spawn/Wake** — Agent started via CLI in its worktree. Clubhouse Mode materializes project defaults if enabled.
 3. **Sleep** — Agent exits. Can be woken up again.
-4. **Delete** — Six deletion strategies (see below).
+4. **Delete** — Five deletion strategies (see below).
+
+The durable agent list supports **drag-to-reorder** for organizing agents within a project.
 
 ### Quick Agents
 
@@ -48,7 +57,7 @@ Bash(git:*), Bash(npm:*), Bash(npx:*), Read, Write, Edit, Glob, Grep
 1. **Spawn** — User provides a mission prompt. Agent gets a generated name and color.
 2. **Run** — Executes in PTY or headless mode.
 3. **Complete** — On exit, transcript is parsed for summary, files modified, cost, and duration.
-4. **Ghost** — Completed agent appears as a `QuickAgentGhost` card showing results.
+4. **Ghost** — Completed agent appears as a `QuickAgentGhost` card showing results. Ghost cards are grouped in a **Completed** footer section at the bottom of the agent panel, separated from active and sleeping agents.
 5. **Dismiss** — User dismisses the ghost card.
 
 **Parent-child relationship**: Quick agents can be spawned as children of a durable agent, inheriting the parent's worktree and system prompt defaults.
@@ -171,6 +180,30 @@ Project-specific overrides take precedence over the global setting.
 **Default templates**: When first enabled, Clubhouse Mode creates 7 default skills: `mission`, `create-pr`, `go-standby`, `build`, `test`, `lint`, `validate-changes`.
 
 **Git exclusions**: Materialized files are added to `.git/info/exclude` so they are shared across worktrees but not committed.
+
+**Self-edit guide**: On first enable and on every agent wake and project open, Clubhouse writes `.clubhouse/clubhouse-mode.md` — a structured guide for agents explaining the Clubhouse Mode configuration layout. This file is **always overwritten**; do not edit it manually.
+
+### @@Wildcard System
+
+Clubhouse Mode supports `@@PascalCase` wildcard substitution in agent instructions. Unlike `{{VAR}}` template expansion (which runs at materialization time via `template-engine.ts`), `@@wildcards` are resolved at agent wake from live project and agent state:
+
+| Wildcard | Resolves To |
+|---|---|
+| `@@AgentName` | Agent display name |
+| `@@StandbyBranch` | Agent's git branch (e.g., `agent-name/standby`) |
+| `@@Path` | Absolute worktree path |
+| `@@BuildCommand` | Build command (per-agent override → project default) |
+| `@@TestCommand` | Test command (per-agent override → project default) |
+| `@@LintCommand` | Lint command (per-agent override → project default) |
+| `@@SourceControlProvider` | `github` or `azure-devops` |
+| `@@Mission` | Body of `.clubhouse/missions/<id>.md` (per-agent → project default) |
+| `@@Persona` | Body of the resolved persona (project disk → user-global disk → built-in) |
+
+**`@@Persona` behavior**: The resolved persona body is auto-appended to the instructions at wake unless the template already contains `@@Persona` (prevents double-injection).
+
+**Persona resolution order**: `{project}/.clubhouse/personas/<id>.md` → `~/.clubhouse/personas/<id>.md` → built-in template. There are 10 built-in persona templates; `group-project-pm` (for agents operating the group project board) was added as the 10th.
+
+**Per-agent wildcard settings**: The Agent Settings panel shows an editable form with one field per wildcard when Clubhouse Mode manages the agent. Overrides are stored as `AgentWildcardSettings` in `agents.json`.
 
 **Per-agent opt-out**: Setting `clubhouseModeOverride: true` on a durable agent config skips materialization for that agent.
 
@@ -298,7 +331,7 @@ The pipeline runs `restoreAll()` on app quit as a safety net.
 
 ## Agent Deletion
 
-Durable agents support six deletion strategies:
+Durable agents support five deletion strategies:
 
 | Mode | Behavior |
 |------|----------|
