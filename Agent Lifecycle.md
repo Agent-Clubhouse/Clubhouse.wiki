@@ -42,7 +42,7 @@ interface DurableAgentConfig {
 3. **Sleep** — Agent exits. Can be woken up again.
 4. **Delete** — Five deletion strategies (see below).
 
-The durable agent list supports **drag-to-reorder** for organizing agents within a project.
+The durable agent list supports **drag-to-reorder** within the project agent panel, and the order persists across restarts. (Prior to v0.40.0-beta.4, agents with image avatars had a silent regression where the browser's native image drag intercepted the row drag — fixed in #1492 via `draggable={false}` on avatar `<img>` elements.)
 
 ### Quick Agents
 
@@ -57,7 +57,7 @@ Bash(git:*), Bash(npm:*), Bash(npx:*), Read, Write, Edit, Glob, Grep
 1. **Spawn** — User provides a mission prompt. Agent gets a generated name and color.
 2. **Run** — Executes in PTY or headless mode.
 3. **Complete** — On exit, transcript is parsed for summary, files modified, cost, and duration.
-4. **Ghost** — Completed agent appears as a `QuickAgentGhost` card showing results. Ghost cards are grouped in a **Completed** footer section at the bottom of the agent panel, separated from active and sleeping agents.
+4. **Ghost** — Completed agent appears as a `QuickAgentGhost` card showing results. While a quick agent is still running, it remains nested under its durable parent (if any) in the agent list. On completion, all quick agents — whether spawned under a durable parent or standalone — move to the **Completed** footer section at the bottom of the agent panel. The footer count reflects both parented and orphan completed agents combined.
 5. **Dismiss** — User dismisses the ghost card.
 
 **Parent-child relationship**: Quick agents can be spawned as children of a durable agent, inheriting the parent's worktree and system prompt defaults.
