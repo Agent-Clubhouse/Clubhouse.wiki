@@ -173,7 +173,7 @@ The settings UI is organized into the following sections:
 - Badges and sound overrides
 - Free Agent Permission Mode override (Global Default / Auto / Skip All)
 
-Note: The "Getting Started" page has been replaced by the Clubhouse Assistant (`Meta+Shift+.`), a built-in interactive help agent with 38 MCP tools and 9 persona templates.
+Note: The "Getting Started" page has been replaced by the Clubhouse Assistant (`Cmd+Shift+.`), a built-in interactive help agent with 38 MCP tools and 9 persona templates.
 
 ## Orchestrator Profiles
 

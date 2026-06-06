@@ -112,7 +112,7 @@ interface PluginThemeDeclaration {
   id: string;
   name: string;
   type: 'dark' | 'light';
-  colors: ThemeColors;       // 15 UI color tokens
+  colors: ThemeColors;       // 17 UI color tokens
   hljs: HljsColors;         // 16 syntax highlighting tokens
   terminal: TerminalColors;  // 22 terminal color tokens
   fonts?: ThemeFonts;        // Optional font family overrides (ui?, mono?)
@@ -120,7 +120,7 @@ interface PluginThemeDeclaration {
 }
 ```
 
-Theme packs are the primary use case for the `pack` plugin kind — see the 6 official theme packs in the marketplace for examples.
+Theme packs are the primary use case for the `pack` plugin kind — see the 7 official theme packs in the marketplace for examples.
 
 **Agent Config** (API v0.7):
 ```ts

@@ -136,7 +136,7 @@ src/
 │   │       ├── terminal/
 │   │       └── files/
 │   ├── hooks/
-│   └── themes/              # 8 theme definitions
+│   └── themes/              # 9 theme definitions
 │
 ├── preload/
 │   └── index.ts             # IPC bridge (window.clubhouse) — 15 namespaces
@@ -144,7 +144,7 @@ src/
 └── shared/                  # Cross-process types and utilities
     ├── types.ts
     ├── ipc-channels.ts      # ~145 channel constants
-    ├── plugin-types.ts      # 23 permissions, 20 sub-APIs
+    ├── plugin-types.ts      # 30 permissions, 20+ sub-APIs
     ├── marketplace-types.ts
     ├── name-generator.ts
     └── template-engine.ts

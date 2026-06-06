@@ -30,7 +30,7 @@ Clubhouse is an Electron 40 application built with React 19, TypeScript 5.9, and
 │  ┌──────────┐  ┌──────────┐  ┌──────────────────┐  │
 │  │  React   │  │  Zustand  │  │     Plugin       │  │
 │  │   UI     │  │  Stores   │  │     System       │  │
-│  │          │  │  (36)     │  │    (API v0.9)    │  │
+│  │          │  │  (22)     │  │    (API v0.8)    │  │
 │  └──────────┘  └──────────┘  └──────────────────┘  │
 │                                                     │
 │  ┌──────────────────────────────────────────────┐   │
