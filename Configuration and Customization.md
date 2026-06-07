@@ -4,7 +4,7 @@ Clubhouse provides extensive customization across themes, keyboard shortcuts, so
 
 ## Themes
 
-Clubhouse ships with 9 built-in themes, plus 35 additional themes available via 7 theme pack plugins in the marketplace (43 themes total):
+Clubhouse ships with 9 built-in themes, plus 34 additional unique themes via 7 theme pack plugins in the marketplace (43 themes total):
 
 ### Built-in Themes
 
@@ -22,7 +22,7 @@ Clubhouse ships with 9 built-in themes, plus 35 additional themes available via 
 
 ### Theme Pack Plugins
 
-Seven theme packs provide 35 additional themes (5 each). These use the Plugin API v0.7 `pack` kind — manifest-only plugins with no JavaScript:
+Seven theme packs contribute 34 additional unique themes (5 definitions each; the Neon pack's Cyberpunk variant shares the built-in theme's id and is silently skipped at registration). These use the Plugin API v0.7 `pack` kind — manifest-only plugins with no JavaScript:
 
 | Pack | Themes | Highlights |
 |---|---|---|

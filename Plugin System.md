@@ -551,7 +551,7 @@ The official registry contains 15 published plugins — 8 regular plugins and 7 
 
 **Featured plugins**: KanBoss, Automations, Bug Report.
 
-**Theme Pack Plugins** (7 packs, 35 themes total — 5 per pack):
+**Theme Pack Plugins** (7 packs, 34 unique themes — 5 definitions each; Neon pack's Cyberpunk duplicates the built-in id and is skipped):
 
 | Pack | Themes |
 |------|--------|

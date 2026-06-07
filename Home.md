@@ -6,7 +6,7 @@ Developer documentation for [Clubhouse](https://github.com/Agent-Clubhouse/Clubh
 
 ## What is Clubhouse?
 
-Clubhouse is an Electron-based workspace for running and managing multiple AI coding agents side by side. It supports multiple CLI backends (Claude Code, GitHub Copilot CLI, Codex CLI, OpenCode) with auto-detection on first run, provides persistent durable agents with git worktree isolation (including structured mode), one-shot quick agents, a split-pane Hub for monitoring, a Canvas with ELK autolayout for freeform agent arrangements, agent-to-agent communication via wires and group projects, a built-in Clubhouse Assistant for interactive help, a plugin system for extensibility (API v0.8), and a companion experience via the Annex LAN server with full desktop remote control from desktop or iOS.
+Clubhouse is an Electron-based workspace for running and managing multiple AI coding agents side by side. It supports multiple CLI backends (Claude Code, GitHub Copilot CLI, Codex CLI, OpenCode) with auto-detection on first run, provides persistent durable agents with git worktree isolation (including structured mode), one-shot quick agents, a split-pane Hub for monitoring, a Canvas with ELK autolayout for freeform agent arrangements, agent-to-agent communication via wires and group projects, a built-in Clubhouse Assistant for interactive help, a plugin system for extensibility (API v0.9), and a companion experience via the Annex LAN server with full desktop remote control from desktop or iOS.
 
 ## Design Philosophy
 
@@ -34,11 +34,11 @@ See [[Extensibility Principles]] for the full framework.
 - **Group projects** — Multi-agent collaboration via bulletin board, shoulder taps, shared topics, configurable storage, and topic protection
 - **Clubhouse Mode** — Centralized project defaults materialized into agent worktrees on wake
 - **Free Agent Mode** — Autonomous execution with safety classifier (`--permission-mode auto`) or full skip (`--dangerously-skip-permissions`), configurable per-app and per-project
-- **Plugin API v0.8** — 30 permissions, 20+ sub-APIs, canvas widget contribution, marketplace with custom registries, theme packs
+- **Plugin API v0.9** — 30 permissions, 20+ sub-APIs, canvas widget contribution, marketplace with custom registries, theme packs
 - **Premade agent gallery** — Create agents from persona templates (Judge, Researcher, Builder, and more)
 - **Command palette** — Fuzzy-search launcher for agents, hubs, projects, commands, and settings
 - **Pop-out windows** — View agents and hubs in independent windows
-- **43 themes** — 9 built-in themes (including Cyberpunk) plus 35 community themes via 7 theme pack plugins
+- **43 themes** — 9 built-in themes (including Cyberpunk) plus 34 additional themes via 7 theme pack plugins
 - **Emoji icons** — Use emoji as agent and project icons
 - **Custom sound packs** — 9 sound events with per-event notification sounds and plugin support
 - **Annex companion** — LAN server for remote agent monitoring, permission approval, full canvas control, and group project access from desktop or iOS
