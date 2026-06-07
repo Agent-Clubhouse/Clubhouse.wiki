@@ -61,7 +61,7 @@ Key directories:
 The renderer is a React 19 application with Zustand 5 for state management:
 
 - **Features** — UI feature modules (agents, settings, terminal, projects, plugins, help, command-palette, popout, onboarding, assistant)
-- **Stores** — 36 Zustand stores for agents, projects, orchestrators, UI state, themes, profiles, sounds, assistant, canvas, etc.
+- **Stores** — 22 Zustand stores for agents, projects, orchestrators, UI state, themes, profiles, sounds, assistant, canvas, etc.
 - **Panels** — Layout components (ExplorerRail, ProjectRail, AccessoryPanel, MainContentView)
 - **Plugins** — Plugin loader, API factory, event bus, hotkey registry, and 3 built-in plugins (Hub, Terminal, Files)
 - **Pop-out windows** — Independent BrowserWindow instances for agent and hub views
