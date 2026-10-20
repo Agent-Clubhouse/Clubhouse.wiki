@@ -222,7 +222,7 @@ Clubhouse Mode centralizes agent configuration at the project level and material
 | Community plugins | `~/.clubhouse/plugins/` |
 | Plugin data (global) | `~/.clubhouse/plugin-data/{pluginId}/` |
 | Agent transcripts | `~/.clubhouse/agent-logs/` |
-| Local record (diagnostic lines and telemetry signals) | `~/.clubhouse/logs/telemetry-*.jsonl` (legacy `session-*.jsonl` files are being retired) |
+| Local record (diagnostic lines and telemetry signals) | `~/.clubhouse/logs/telemetry-*.jsonl` |
 | Source skills | `~/.clubhouse/skills/` |
 | Agent templates | `~/.clubhouse/agents/` |
 | Project icons | `~/.clubhouse/project-icons/` |
