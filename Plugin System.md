@@ -164,7 +164,7 @@ Plugins must declare which API namespaces they need. The permission system is en
 | `commands` | Register and execute commands |
 | `events` | Subscribe to the event bus |
 | `widgets` | Use shared UI components (AgentTerminal, SleepingAgent, AgentAvatar, etc.) |
-| `logging` | Write to the application log |
+| `logging` | Write diagnostic lines to the local record (`telemetry-*.jsonl`), under `plugin:<id>` |
 | `process` | Execute allowed CLI commands (requires `allowedCommands`) |
 | `badges` | Display badge indicators on tabs and rail items |
 | `agent-config` | Inject skills, agent templates, and instruction content |

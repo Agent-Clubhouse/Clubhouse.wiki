@@ -212,8 +212,7 @@ Clubhouse Mode centralizes agent configuration at the project level and material
 | Clubhouse Mode settings | `~/Library/Application Support/Clubhouse/clubhouse-mode-settings.json` |
 | Theme | `~/Library/Application Support/Clubhouse/theme.json` |
 | Notification settings | `~/Library/Application Support/Clubhouse/notifications.json` |
-| Log settings | `~/Library/Application Support/Clubhouse/log-settings.json` |
-| Application logs | `~/Library/Application Support/Clubhouse/logs/` |
+| Log settings | `~/Library/Application Support/Clubhouse/logging-settings.json` |
 | Annex settings | `~/Library/Application Support/Clubhouse/annex-settings.json` |
 
 ### User-Level Data
@@ -223,6 +222,7 @@ Clubhouse Mode centralizes agent configuration at the project level and material
 | Community plugins | `~/.clubhouse/plugins/` |
 | Plugin data (global) | `~/.clubhouse/plugin-data/{pluginId}/` |
 | Agent transcripts | `~/.clubhouse/agent-logs/` |
+| Local record (diagnostic lines and telemetry signals) | `~/.clubhouse/logs/telemetry-*.jsonl` (legacy `session-*.jsonl` files are being retired) |
 | Source skills | `~/.clubhouse/skills/` |
 | Agent templates | `~/.clubhouse/agents/` |
 | Project icons | `~/.clubhouse/project-icons/` |
